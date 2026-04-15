@@ -6,12 +6,11 @@ import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useNavigation } from '@react-navigation/native';
 
 import { Text, View } from '@/components/Themed';
-import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/components/useColorScheme';
 import { Button } from '@/src/components/ui/Button';
 import { Screen } from '@/src/components/ui/Screen';
 import { TextField } from '@/src/components/ui/TextField';
 import { MAX_TEE_SET_NAME_LENGTH } from '@/src/constants/limits';
+import { useAppTheme } from '@/src/theme';
 import {
   countRoundsForCourse,
   deleteCourse,
@@ -23,8 +22,8 @@ export default function CourseDetailScreen() {
   const { courseId } = useLocalSearchParams<{ courseId: string }>();
   const router = useRouter();
   const navigation = useNavigation();
-  const scheme = useColorScheme() ?? 'light';
-  const tint = Colors[scheme].tint;
+  const theme = useAppTheme();
+  const tint = theme.primary;
   const qc = useQueryClient();
 
   const [newTeeName, setNewTeeName] = useState('');
@@ -108,43 +107,77 @@ export default function CourseDetailScreen() {
       <Stack.Screen options={{ title: c?.name ?? 'Course' }} />
       <Screen scroll>
         {!c ? (
-          <Text>{courseQuery.isLoading ? 'Loading…' : 'Course not found.'}</Text>
+          <Text style={{ color: theme.textMuted }}>
+            {courseQuery.isLoading ? 'Loading…' : 'Course not found.'}
+          </Text>
         ) : (
           <>
-            {c.notes ? <Text style={styles.notes}>{c.notes}</Text> : null}
+            {c.notes ? (
+              <Text style={[styles.notes, { color: theme.textSecondary }]}>{c.notes}</Text>
+            ) : null}
 
-            <Text style={styles.h2}>Tee sets</Text>
-            {(teesQuery.data ?? []).map((t) => (
-              <Link key={t.id} href={`/courses/tee/${t.id}`} asChild>
-                <Pressable style={styles.teeRow} accessibilityRole="button">
+            <Text style={[styles.h2, { color: theme.text }]}>Tee sets</Text>
+            {(teesQuery.data ?? []).map((tee) => (
+              <Link key={tee.id} href={`/courses/tee/${tee.id}`} asChild>
+                <Pressable
+                  style={[styles.teeRow, { borderBottomColor: theme.divider }]}
+                  accessibilityRole="button">
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.teeName}>{t.name}</Text>
-                    <Text style={styles.teeMeta}>{t.holeCount} holes</Text>
+                    <Text style={[styles.teeName, { color: theme.text }]}>{tee.name}</Text>
+                    <Text style={[styles.teeMeta, { color: theme.textMuted }]}>{tee.holeCount} holes</Text>
                   </View>
                   <FontAwesome name="chevron-right" size={14} color={tint} />
                 </Pressable>
               </Link>
             ))}
             {teesQuery.data?.length === 0 ? (
-              <Text style={styles.hint}>Add a tee set (e.g. White tees) and set par per hole.</Text>
+              <Text style={[styles.hint, { color: theme.textMuted }]}>
+                Add a tee set (e.g. White tees) and set par per hole.
+              </Text>
             ) : null}
 
-            <Text style={[styles.h2, { marginTop: 20 }]}>New tee set</Text>
+            <Text style={[styles.h2, { marginTop: 20, color: theme.text }]}>New tee set</Text>
             <TextField label="Tee name" value={newTeeName} onChangeText={setNewTeeName} placeholder="White" />
             <View style={styles.seg}>
               <Pressable
                 onPress={() => setHoleCount(9)}
-                style={[styles.segBtn, holeCount === 9 && styles.segOn]}
+                style={[
+                  styles.segBtn,
+                  {
+                    borderColor: holeCount === 9 ? theme.primary : theme.border,
+                    backgroundColor: holeCount === 9 ? theme.primary : theme.surface,
+                  },
+                ]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: holeCount === 9 }}>
-                <Text style={holeCount === 9 ? styles.segOnText : undefined}>9 holes</Text>
+                <Text
+                  style={
+                    holeCount === 9
+                      ? { color: theme.textInverse, fontWeight: '700' as const }
+                      : { color: theme.text }
+                  }>
+                  9 holes
+                </Text>
               </Pressable>
               <Pressable
                 onPress={() => setHoleCount(18)}
-                style={[styles.segBtn, holeCount === 18 && styles.segOn]}
+                style={[
+                  styles.segBtn,
+                  {
+                    borderColor: holeCount === 18 ? theme.primary : theme.border,
+                    backgroundColor: holeCount === 18 ? theme.primary : theme.surface,
+                  },
+                ]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: holeCount === 18 }}>
-                <Text style={holeCount === 18 ? styles.segOnText : undefined}>18 holes</Text>
+                <Text
+                  style={
+                    holeCount === 18
+                      ? { color: theme.textInverse, fontWeight: '700' as const }
+                      : { color: theme.text }
+                  }>
+                  18 holes
+                </Text>
               </Pressable>
             </View>
             <Button title="Add tee set" loading={addTee.isPending} onPress={() => addTee.mutate()} />
@@ -160,27 +193,23 @@ export default function CourseDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  notes: { fontSize: 15, opacity: 0.8, marginBottom: 12 },
+  notes: { fontSize: 15, marginBottom: 12 },
   h2: { fontSize: 17, fontWeight: '700', marginBottom: 8 },
   teeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#8884',
   },
   teeName: { fontSize: 16, fontWeight: '600' },
-  teeMeta: { fontSize: 13, opacity: 0.7, marginTop: 2 },
-  hint: { fontSize: 14, opacity: 0.75, marginBottom: 8 },
+  teeMeta: { fontSize: 13, marginTop: 2 },
+  hint: { fontSize: 14, marginBottom: 8 },
   seg: { flexDirection: 'row', gap: 10, marginBottom: 12 },
   segBtn: {
     flex: 1,
     paddingVertical: 12,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#8886',
     alignItems: 'center',
   },
-  segOn: { backgroundColor: '#2d6a4f', borderColor: '#2d6a4f' },
-  segOnText: { color: '#fff', fontWeight: '700' },
 });

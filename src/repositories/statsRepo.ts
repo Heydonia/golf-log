@@ -13,7 +13,7 @@ export async function getCourseSummary(courseId: string): Promise<CourseStats> {
        SELECT r.id, SUM(rh.strokes) AS gross
        FROM rounds r
        JOIN round_holes rh ON rh.round_id = r.id
-       WHERE r.course_id = ?
+       WHERE r.course_id = ? AND r.deleted_at IS NULL AND rh.deleted_at IS NULL
        GROUP BY r.id
      )
      SELECT COUNT(*) as rounds_played, AVG(gross) as avg_gross, MIN(gross) as best_gross
@@ -29,7 +29,7 @@ export async function getCourseSummary(courseId: string): Promise<CourseStats> {
        SELECT r.id
        FROM rounds r
        JOIN round_holes rh ON rh.round_id = r.id
-       WHERE r.course_id = ?
+       WHERE r.course_id = ? AND r.deleted_at IS NULL AND rh.deleted_at IS NULL
        GROUP BY r.id
        HAVING COUNT(*) = 18
      ),
@@ -39,7 +39,7 @@ export async function getCourseSummary(courseId: string): Promise<CourseStats> {
               SUM(CASE WHEN rh.hole_number BETWEEN 10 AND 18 THEN rh.strokes ELSE 0 END) AS back9
        FROM rounds r
        JOIN round_holes rh ON rh.round_id = r.id
-       WHERE r.id IN (SELECT id FROM eligible)
+       WHERE r.id IN (SELECT id FROM eligible) AND rh.deleted_at IS NULL
        GROUP BY r.id
      )
      SELECT AVG(front9) as avg_front, AVG(back9) as avg_back FROM splits`,
@@ -50,8 +50,27 @@ export async function getCourseSummary(courseId: string): Promise<CourseStats> {
     `SELECT rh.par_at_play, AVG(rh.strokes) as avg_strokes
      FROM round_holes rh
      JOIN rounds r ON r.id = rh.round_id
-     WHERE r.course_id = ?
+     WHERE r.course_id = ? AND r.deleted_at IS NULL AND rh.deleted_at IS NULL
      GROUP BY rh.par_at_play`,
+    courseId,
+  );
+
+  const shotStats = await db.getFirstAsync<{
+    gir_pct: number | null;
+    fir_pct: number | null;
+    avg_putts: number | null;
+  }>(
+    `SELECT
+       CASE WHEN COUNT(CASE WHEN rh.gir IS NOT NULL THEN 1 END) = 0 THEN NULL
+            ELSE 100.0 * SUM(rh.gir) / COUNT(CASE WHEN rh.gir IS NOT NULL THEN 1 END)
+       END AS gir_pct,
+       CASE WHEN COUNT(CASE WHEN rh.fir IS NOT NULL THEN 1 END) = 0 THEN NULL
+            ELSE 100.0 * SUM(rh.fir) / COUNT(CASE WHEN rh.fir IS NOT NULL THEN 1 END)
+       END AS fir_pct,
+       AVG(rh.putts) AS avg_putts
+     FROM round_holes rh
+     JOIN rounds r ON r.id = rh.round_id
+     WHERE r.course_id = ? AND r.deleted_at IS NULL AND rh.deleted_at IS NULL`,
     courseId,
   );
 
@@ -70,6 +89,12 @@ export async function getCourseSummary(courseId: string): Promise<CourseStats> {
     avgPar3: avgForPar(3),
     avgPar4: avgForPar(4),
     avgPar5: avgForPar(5),
+    girPct:
+      shotStats?.gir_pct != null ? Math.round(shotStats.gir_pct * 10) / 10 : null,
+    firPct:
+      shotStats?.fir_pct != null ? Math.round(shotStats.fir_pct * 10) / 10 : null,
+    avgPuttsPerHole:
+      shotStats?.avg_putts != null ? Math.round(shotStats.avg_putts * 10) / 10 : null,
   };
 }
 
@@ -87,7 +112,7 @@ export async function getHoleAverages(courseId: string): Promise<HoleAverage[]> 
               COUNT(*) as rounds_count
        FROM round_holes rh
        JOIN rounds r ON r.id = rh.round_id
-       WHERE r.course_id = ?
+       WHERE r.course_id = ? AND r.deleted_at IS NULL AND rh.deleted_at IS NULL
        GROUP BY rh.hole_number
      ),
      latest_par AS (
@@ -103,7 +128,7 @@ export async function getHoleAverages(courseId: string): Promise<HoleAverage[]> 
                 ) AS rn
          FROM round_holes rh
          JOIN rounds r ON r.id = rh.round_id
-         WHERE r.course_id = ?
+         WHERE r.course_id = ? AND r.deleted_at IS NULL AND rh.deleted_at IS NULL
        ) x
        WHERE x.rn = 1
      )

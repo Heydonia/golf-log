@@ -2,6 +2,7 @@ import { getDatabase } from '@/src/db/client';
 import { createCourse } from '@/src/repositories/coursesRepo';
 import { createTeeSetWithDefaultHoles } from '@/src/repositories/teeSetsRepo';
 import { updateTeeHoles } from '@/src/repositories/teeHolesRepo';
+import type { RoundHoleShotInput } from '@/src/domain/models';
 import { createRoundWithHoles } from '@/src/repositories/roundsRepo';
 
 const DEMO_HOLES: { holeNumber: number; par: number; yards: number | null }[] = [
@@ -44,26 +45,49 @@ export async function seedDemoData(): Promise<{ skipped: boolean }> {
   const day = 24 * 60 * 60 * 1000;
   const base = Date.now() - 5 * day;
 
+  const round1Strokes = [3, 3, 5, 4, 3, 5, 6, 4, 3];
+  const round1Shots: RoundHoleShotInput[] = round1Strokes.map((strokes, i) => ({
+    strokes,
+    gir: [1, 1, 0, 1, 1, 0, 0, 1, 1][i]! as 0 | 1,
+    fir: [null, null, 1, 0, null, 1, 0, 1, null][i] as 0 | 1 | null,
+    putts: [2, 2, 2, 2, 2, 3, 3, 2, 2][i]!,
+  }));
   await createRoundWithHoles({
     courseId: course.id,
     teeSetId: tee.id,
     playedAt: base,
     notes: null,
-    strokesByHole: [3, 3, 5, 4, 3, 5, 6, 4, 3],
+    holes: round1Shots,
   });
+
+  const round2Strokes = [4, 4, 5, 5, 3, 5, 7, 5, 3];
+  const round2Shots: RoundHoleShotInput[] = round2Strokes.map((strokes, i) => ({
+    strokes,
+    gir: [0, 0, 0, 0, 1, 1, 0, 0, 1][i]! as 0 | 1,
+    fir: [null, null, 0, 1, null, 1, 0, 0, null][i] as 0 | 1 | null,
+    putts: [3, 2, 2, 3, 2, 2, 4, 3, 2][i]!,
+  }));
   await createRoundWithHoles({
     courseId: course.id,
     teeSetId: tee.id,
     playedAt: base + 2 * day,
     notes: 'Windy',
-    strokesByHole: [4, 4, 5, 5, 3, 5, 7, 5, 3],
+    holes: round2Shots,
   });
+
+  const round3Strokes = [3, 3, 4, 4, 3, 4, 6, 4, 3];
+  const round3Shots: RoundHoleShotInput[] = round3Strokes.map((strokes, i) => ({
+    strokes,
+    gir: [1, 1, 1, 1, 1, 1, 0, 1, 1][i]! as 0 | 1,
+    fir: [null, null, 1, 1, null, 1, 0, 0, null][i] as 0 | 1 | null,
+    putts: [2, 2, 2, 2, 2, 2, 3, 2, 2][i]!,
+  }));
   await createRoundWithHoles({
     courseId: course.id,
     teeSetId: tee.id,
     playedAt: base + 4 * day,
     notes: null,
-    strokesByHole: [3, 3, 4, 4, 3, 4, 6, 4, 3],
+    holes: round3Shots,
   });
 
   return { skipped: false };

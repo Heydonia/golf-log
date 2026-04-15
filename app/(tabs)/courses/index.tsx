@@ -1,22 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, Stack, useRouter } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { useLayoutEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, TextInput } from 'react-native';
+import { FlatList, Platform, Pressable, StyleSheet, TextInput } from 'react-native';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useNavigation } from '@react-navigation/native';
 
 import { Text, View } from '@/components/Themed';
-import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/components/useColorScheme';
 import { ListEmpty } from '@/src/components/ui/ListEmpty';
 import { Screen } from '@/src/components/ui/Screen';
+import { useAppTheme } from '@/src/theme';
 import { listCourses } from '@/src/repositories/coursesRepo';
 
 export default function CoursesListScreen() {
   const navigation = useNavigation();
   const router = useRouter();
-  const scheme = useColorScheme() ?? 'light';
-  const tint = Colors[scheme].tint;
+  const t = useAppTheme();
+  const tint = t.primary;
   const [q, setQ] = useState('');
 
   useLayoutEffect(() => {
@@ -45,15 +44,22 @@ export default function CoursesListScreen() {
       <Screen>
         <TextInput
           placeholder="Search courses"
-          placeholderTextColor={scheme === 'dark' ? '#888' : '#999'}
+          placeholderTextColor={t.textMuted}
           value={q}
           onChangeText={setQ}
           style={[
             styles.search,
-            { borderColor: scheme === 'dark' ? '#444' : '#ccc', color: Colors[scheme].text },
+            {
+              borderColor: t.borderStrong,
+              color: t.text,
+              backgroundColor: t.canvasElevated,
+              borderRadius: t.radiusMd,
+            },
           ]}
         />
         <FlatList
+          style={{ flex: 1, backgroundColor: t.canvas }}
+          contentContainerStyle={{ paddingBottom: t.space4 }}
           data={data}
           keyExtractor={(item) => item.id}
           refreshing={query.isFetching}
@@ -70,12 +76,34 @@ export default function CoursesListScreen() {
           }
           renderItem={({ item }) => (
             <Link href={`/courses/${item.id}`} asChild>
-              <Pressable style={styles.row} accessibilityRole="button">
+              <Pressable
+                style={[
+                  styles.row,
+                  {
+                    borderColor: t.borderStrong,
+                    backgroundColor: t.canvasElevated,
+                    ...Platform.select({
+                      ios: {
+                        shadowColor: t.shadowColor,
+                        shadowOffset: { width: 0, height: 3 },
+                        shadowOpacity: 1,
+                        shadowRadius: 7,
+                      },
+                      android: { elevation: 3 },
+                      default: {},
+                    }),
+                  },
+                ]}
+                accessibilityRole="button">
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.name}>{item.name}</Text>
-                  {item.notes ? <Text style={styles.notes} numberOfLines={1}>{item.notes}</Text> : null}
+                  <Text style={[styles.name, { color: t.text }]}>{item.name}</Text>
+                  {item.notes ? (
+                    <Text style={[styles.notes, { color: t.textSecondary }]} numberOfLines={1}>
+                      {item.notes}
+                    </Text>
+                  ) : null}
                 </View>
-                <FontAwesome name="chevron-right" size={14} color={tint} />
+                <FontAwesome name="chevron-right" size={16} color={t.textSecondary} />
               </Pressable>
             </Link>
           )}
@@ -87,20 +115,21 @@ export default function CoursesListScreen() {
 
 const styles = StyleSheet.create({
   search: {
-    borderWidth: 1,
-    borderRadius: 10,
+    borderWidth: 2,
     paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 10,
+    paddingVertical: 12,
+    marginBottom: 12,
     fontSize: 16,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#8884',
+    paddingVertical: 20,
+    paddingHorizontal: 16,
+    marginBottom: 14,
+    borderWidth: 2,
+    borderRadius: 14,
   },
-  name: { fontSize: 17, fontWeight: '600' },
-  notes: { marginTop: 4, fontSize: 13, opacity: 0.7 },
+  name: { fontSize: 18, fontWeight: '700' },
+  notes: { marginTop: 5, fontSize: 14, fontWeight: '500' },
 });

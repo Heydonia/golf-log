@@ -7,10 +7,12 @@ import { Text } from '@/components/Themed';
 import { Button } from '@/src/components/ui/Button';
 import { Screen } from '@/src/components/ui/Screen';
 import { TextField } from '@/src/components/ui/TextField';
+import { useAppTheme } from '@/src/theme';
 import { MAX_COURSE_NAME_LENGTH } from '@/src/constants/limits';
 import { getCourse, updateCourse } from '@/src/repositories/coursesRepo';
 
 export default function EditCourseScreen() {
+  const t = useAppTheme();
   const { courseId } = useLocalSearchParams<{ courseId: string }>();
   const router = useRouter();
   const qc = useQueryClient();
@@ -55,9 +57,9 @@ export default function EditCourseScreen() {
       <Stack.Screen options={{ title: 'Edit course' }} />
       <Screen scroll>
         {courseQuery.isLoading ? (
-          <Text>Loading…</Text>
+          <Text style={{ color: t.textMuted }}>Loading…</Text>
         ) : !courseQuery.data ? (
-          <Text>Course not found.</Text>
+          <Text style={{ color: t.textMuted }}>Course not found.</Text>
         ) : (
           <>
             <TextField label="Course name" value={name} onChangeText={setName} />

@@ -39,6 +39,20 @@ export type RoundHole = {
   strokes: number;
   parAtPlay: number;
   yardsAtPlay: number | null;
+  /** 1 = GIR, 0 = not, null = not recorded (legacy). */
+  gir: number | null;
+  /** 1 = fairway hit, 0 = miss; null = par 3 / N/A or not recorded. */
+  fir: number | null;
+  /** null = not recorded (legacy). */
+  putts: number | null;
+};
+
+/** One hole line when creating a round; aligned with tee hole order. */
+export type RoundHoleShotInput = {
+  strokes: number;
+  gir: 0 | 1;
+  fir: 0 | 1 | null;
+  putts: number;
 };
 
 export type CourseStats = {
@@ -50,6 +64,12 @@ export type CourseStats = {
   avgPar3: number | null;
   avgPar4: number | null;
   avgPar5: number | null;
+  /** Percent 0–100, one decimal in repo; null if no holes with gir recorded. */
+  girPct: number | null;
+  /** Percent on holes with fir recorded (par 4/5 when app saves correctly). */
+  firPct: number | null;
+  /** null if no holes with putts recorded. */
+  avgPuttsPerHole: number | null;
 };
 
 export type HoleAverage = {

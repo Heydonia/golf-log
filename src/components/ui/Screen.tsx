@@ -3,17 +3,27 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { View } from '@/components/Themed';
+import { useAppTheme } from '@/src/theme';
 
 type Props = PropsWithChildren<{
   scroll?: boolean;
 }>;
 
 export function Screen(props: Props) {
+  const t = useAppTheme();
+  const scrollPad = {
+    paddingHorizontal: t.space4,
+    paddingTop: t.space2,
+    paddingBottom: t.space6,
+  };
+  const fillPad = { flex: 1, paddingHorizontal: t.space4, paddingTop: t.space2 };
+
   if (props.scroll) {
     return (
-      <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
+      <SafeAreaView style={[styles.safe, { backgroundColor: t.canvas }]} edges={['left', 'right', 'bottom']}>
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          style={{ backgroundColor: t.canvas }}
+          contentContainerStyle={scrollPad}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag">
           {props.children}
@@ -22,14 +32,12 @@ export function Screen(props: Props) {
     );
   }
   return (
-    <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
-      <View style={styles.fill}>{props.children}</View>
+    <SafeAreaView style={[styles.safe, { backgroundColor: t.canvas }]} edges={['left', 'right', 'bottom']}>
+      <View style={fillPad}>{props.children}</View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  fill: { flex: 1, paddingHorizontal: 16, paddingTop: 8 },
-  scrollContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24 },
 });

@@ -1,8 +1,7 @@
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { Text } from '@/components/Themed';
-import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/components/useColorScheme';
+import { useAppTheme } from '@/src/theme';
 
 type Props = {
   holeNumber: number;
@@ -13,28 +12,42 @@ type Props = {
 };
 
 export function HoleParYardsRow(props: Props) {
-  const scheme = useColorScheme() ?? 'light';
-  const border = scheme === 'dark' ? '#444' : '#ddd';
-  const color = Colors[scheme].text;
+  const t = useAppTheme();
 
   return (
     <View style={styles.row}>
-      <Text style={styles.hole}>#{props.holeNumber}</Text>
+      <Text style={[styles.hole, { color: t.text }]}>#{props.holeNumber}</Text>
       <TextInput
         keyboardType="number-pad"
         accessibilityLabel={`Par for hole ${props.holeNumber}`}
         value={props.par}
         onChangeText={props.onChangePar}
-        style={[styles.input, { borderColor: border, color }]}
+        style={[
+          styles.input,
+          {
+            borderColor: t.border,
+            color: t.text,
+            backgroundColor: t.surface,
+            borderRadius: t.radiusSm,
+          },
+        ]}
       />
       <TextInput
         keyboardType="number-pad"
         accessibilityLabel={`Yards for hole ${props.holeNumber}, optional`}
         placeholder="—"
-        placeholderTextColor={scheme === 'dark' ? '#666' : '#aaa'}
+        placeholderTextColor={t.textMuted}
         value={props.yards}
         onChangeText={props.onChangeYards}
-        style={[styles.inputWide, { borderColor: border, color }]}
+        style={[
+          styles.inputWide,
+          {
+            borderColor: t.border,
+            color: t.text,
+            backgroundColor: t.surface,
+            borderRadius: t.radiusSm,
+          },
+        ]}
       />
     </View>
   );
@@ -46,7 +59,6 @@ const styles = StyleSheet.create({
   input: {
     width: 52,
     borderWidth: 1,
-    borderRadius: 8,
     paddingVertical: 10,
     paddingHorizontal: 8,
     textAlign: 'center',
@@ -55,7 +67,6 @@ const styles = StyleSheet.create({
   inputWide: {
     flex: 1,
     borderWidth: 1,
-    borderRadius: 8,
     paddingVertical: 10,
     paddingHorizontal: 8,
     fontSize: 16,

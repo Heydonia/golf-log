@@ -1,19 +1,19 @@
-const tintColorLight = '#2d6a4f';
-const tintColorDark = '#95d5b2';
+import { darkTokens, lightTokens } from '@/src/theme/tokens';
 
+/** @deprecated Prefer useAppTheme() for new code; kept for Expo tab bar + legacy useThemeColor keys. */
 export default {
   light: {
-    text: '#000',
-    background: '#fff',
-    tint: tintColorLight,
-    tabIconDefault: '#ccc',
-    tabIconSelected: tintColorLight,
+    text: lightTokens.text,
+    background: lightTokens.canvas,
+    tint: lightTokens.primary,
+    tabIconDefault: lightTokens.tabIconDefault,
+    tabIconSelected: lightTokens.primary,
   },
   dark: {
-    text: '#fff',
-    background: '#000',
-    tint: tintColorDark,
-    tabIconDefault: '#ccc',
-    tabIconSelected: tintColorDark,
+    text: darkTokens.text,
+    background: darkTokens.canvas,
+    tint: darkTokens.primary,
+    tabIconDefault: darkTokens.tabIconDefault,
+    tabIconSelected: darkTokens.primary,
   },
 };

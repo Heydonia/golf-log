@@ -7,10 +7,12 @@ import { Text } from '@/components/Themed';
 import { Button } from '@/src/components/ui/Button';
 import { Screen } from '@/src/components/ui/Screen';
 import { TextField } from '@/src/components/ui/TextField';
+import { useAppTheme } from '@/src/theme';
 import { MAX_COURSE_NAME_LENGTH } from '@/src/constants/limits';
 import { createCourse } from '@/src/repositories/coursesRepo';
 
 export default function NewCourseScreen() {
+  const t = useAppTheme();
   const router = useRouter();
   const qc = useQueryClient();
   const [name, setName] = useState('');
@@ -46,7 +48,7 @@ export default function NewCourseScreen() {
           multiline
           numberOfLines={3}
         />
-        {error ? <Text style={styles.err}>{error}</Text> : null}
+        {error ? <Text style={[styles.err, { color: t.danger }]}>{error}</Text> : null}
         <Button title="Save" loading={save.isPending} onPress={() => save.mutate()} />
       </Screen>
     </>
@@ -54,5 +56,5 @@ export default function NewCourseScreen() {
 }
 
 const styles = StyleSheet.create({
-  err: { color: '#c1121f', marginBottom: 12 },
+  err: { marginBottom: 12, fontSize: 14 },
 });

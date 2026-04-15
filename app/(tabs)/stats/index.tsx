@@ -6,10 +6,13 @@ import { Text } from '@/components/Themed';
 import { KpiStat } from '@/src/components/KpiStat';
 import { ListEmpty } from '@/src/components/ui/ListEmpty';
 import { Screen } from '@/src/components/ui/Screen';
+import { SectionHeader } from '@/src/components/ui/SectionHeader';
+import { useAppTheme } from '@/src/theme';
 import { listCourses } from '@/src/repositories/coursesRepo';
 import { getCourseSummary, getHoleAverages } from '@/src/repositories/statsRepo';
 
 export default function StatsScreen() {
+  const t = useAppTheme();
   const coursesQuery = useQuery({
     queryKey: ['courses'],
     queryFn: () => listCourses(),
@@ -42,7 +45,7 @@ export default function StatsScreen() {
 
   return (
     <Screen scroll>
-      <Text style={styles.h1}>Pick a course</Text>
+      <SectionHeader title="Pick a course" subtitle="Choose a course to view performance trends." />
       {coursesQuery.isLoading ? (
         <ListEmpty title="Loading…" />
       ) : (coursesQuery.data ?? []).length === 0 ? (
@@ -53,10 +56,22 @@ export default function StatsScreen() {
             <Pressable
               key={item.id}
               onPress={() => setSelectedId(item.id)}
-              style={[styles.chip, selectedId === item.id && styles.chipOn]}
+              style={[
+                styles.chip,
+                {
+                  borderColor: selectedId === item.id ? t.primary : t.border,
+                  backgroundColor: selectedId === item.id ? t.primary : t.canvasElevated,
+                },
+              ]}
               accessibilityRole="button"
               accessibilityState={{ selected: selectedId === item.id }}>
-              <Text style={selectedId === item.id ? styles.chipOnText : undefined} numberOfLines={1}>
+              <Text
+                style={
+                  selectedId === item.id
+                    ? { color: t.textInverse, fontWeight: '700' as const }
+                    : { color: t.text }
+                }
+                numberOfLines={1}>
                 {item.name}
               </Text>
             </Pressable>
@@ -78,17 +93,24 @@ export default function StatsScreen() {
           </View>
           <View style={styles.kpiRow}>
             <KpiStat label="Best gross" value={s.bestGross != null ? String(s.bestGross) : '—'} />
+          </View>
+          <View style={styles.kpiRow}>
             <KpiStat
-              label="By par (avg)"
-              value={
-                [
-                  s.avgPar3 != null ? `3: ${s.avgPar3}` : null,
-                  s.avgPar4 != null ? `4: ${s.avgPar4}` : null,
-                  s.avgPar5 != null ? `5: ${s.avgPar5}` : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ') || '—'
-              }
+              label="GIR"
+              value={s.girPct != null ? `${s.girPct}%` : '—'}
+              hint="Holes with GIR logged"
+            />
+            <KpiStat
+              label="FIR"
+              value={s.firPct != null ? `${s.firPct}%` : '—'}
+              hint="Par 4/5, fairway tracked"
+            />
+          </View>
+          <View style={styles.kpiRow}>
+            <KpiStat
+              label="Avg putts / hole"
+              value={s.avgPuttsPerHole != null ? String(s.avgPuttsPerHole) : '—'}
+              hint="Holes with putts logged"
             />
           </View>
           {(s.avgFront9 != null || s.avgBack9 != null) && (
@@ -106,14 +128,22 @@ export default function StatsScreen() {
             </View>
           )}
 
-          <Text style={styles.h2}>Per-hole average</Text>
-          <Text style={styles.hint}>Par shown from most recent round on each hole.</Text>
+          <SectionHeader
+            title="Per-hole average"
+            subtitle="Par shown from most recent round on each hole."
+            style={styles.perHoleHeader}
+          />
           {(holesQuery.data ?? []).map((h) => (
-            <View key={`${h.holeNumber}-${h.parAtPlay}`} style={styles.holeRow}>
-              <Text style={styles.holeNum}>#{h.holeNumber}</Text>
-              <Text style={styles.holePar}>Par {h.parAtPlay}</Text>
-              <Text style={styles.holeAvg}>{h.avgStrokes}</Text>
-              <Text style={styles.holeN}>(n={h.roundsCount})</Text>
+            <View
+              key={`${h.holeNumber}-${h.parAtPlay}`}
+              style={[
+                styles.holeRow,
+                { borderColor: t.divider, backgroundColor: t.surface, borderRadius: t.radiusMd },
+              ]}>
+              <Text style={[styles.holeNum, { color: t.text }]}>#{h.holeNumber}</Text>
+              <Text style={[styles.holePar, { color: t.textSecondary }]}>Par {h.parAtPlay}</Text>
+              <Text style={[styles.holeAvg, { color: t.text }]}>{h.avgStrokes}</Text>
+              <Text style={[styles.holeN, { color: t.textMuted }]}>(n={h.roundsCount})</Text>
             </View>
           ))}
         </>
@@ -123,30 +153,26 @@ export default function StatsScreen() {
 }
 
 const styles = StyleSheet.create({
-  h1: { fontSize: 16, fontWeight: '700', marginBottom: 8 },
-  chipScroll: { flexDirection: 'row', gap: 8, paddingBottom: 8 },
+  chipScroll: { flexDirection: 'row', gap: 10, paddingBottom: 10 },
   chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#8885',
     maxWidth: 220,
   },
-  chipOn: { backgroundColor: '#2d6a4f', borderColor: '#2d6a4f' },
-  chipOnText: { color: '#fff', fontWeight: '700' },
   kpiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between' },
-  h2: { fontSize: 17, fontWeight: '700', marginTop: 16, marginBottom: 8 },
-  hint: { fontSize: 12, opacity: 0.7, marginBottom: 4 },
+  perHoleHeader: { marginTop: 6 },
   holeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#8884',
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    marginBottom: 10,
+    borderWidth: 1,
   },
   holeNum: { width: 40, fontWeight: '700' },
-  holePar: { width: 64, opacity: 0.8 },
+  holePar: { width: 64 },
   holeAvg: { flex: 1, fontSize: 17, fontWeight: '700' },
-  holeN: { fontSize: 13, opacity: 0.65 },
+  holeN: { fontSize: 13 },
 });

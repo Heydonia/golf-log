@@ -1,8 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
 import { Text } from '@/components/Themed';
-import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/components/useColorScheme';
+import { useAppTheme } from '@/src/theme';
 
 type Props = {
   title: string;
@@ -14,18 +13,19 @@ type Props = {
 };
 
 export function Button(props: Props) {
-  const scheme = useColorScheme() ?? 'light';
-  const tint = Colors[scheme].tint;
+  const t = useAppTheme();
   const bg =
     props.variant === 'danger'
-      ? '#c1121f'
+      ? t.danger
       : props.variant === 'secondary'
-        ? scheme === 'dark'
-          ? '#333'
-          : '#e8e8e8'
-        : tint;
+        ? t.surfaceMuted
+        : t.primary;
   const color =
-    props.variant === 'secondary' ? Colors[scheme].text : props.variant === 'danger' ? '#fff' : '#fff';
+    props.variant === 'secondary'
+      ? t.text
+      : props.variant === 'danger'
+        ? t.dangerText
+        : t.textInverse;
 
   return (
     <Pressable
@@ -35,7 +35,13 @@ export function Button(props: Props) {
       onPress={props.onPress}
       style={({ pressed }) => [
         styles.base,
-        { backgroundColor: bg, opacity: pressed ? 0.85 : 1 },
+        {
+          backgroundColor: bg,
+          borderRadius: t.radiusMd,
+          opacity: pressed ? 0.88 : 1,
+          borderWidth: props.variant === 'secondary' ? 1 : 0,
+          borderColor: props.variant === 'secondary' ? t.border : 'transparent',
+        },
         (props.disabled || props.loading) && styles.disabled,
       ]}>
       {props.loading ? (
@@ -51,7 +57,6 @@ const styles = StyleSheet.create({
   base: {
     paddingVertical: 14,
     paddingHorizontal: 16,
-    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 48,

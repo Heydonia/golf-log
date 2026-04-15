@@ -7,6 +7,7 @@ import { Text } from '@/components/Themed';
 import { HoleParYardsRow } from '@/src/components/HoleParYardsRow';
 import { Button } from '@/src/components/ui/Button';
 import { Screen } from '@/src/components/ui/Screen';
+import { useAppTheme } from '@/src/theme';
 import { MAX_PAR, MIN_PAR } from '@/src/constants/limits';
 import { listTeeHoles, updateTeeHoles } from '@/src/repositories/teeHolesRepo';
 import { getTeeSet } from '@/src/repositories/teeSetsRepo';
@@ -14,6 +15,7 @@ import { getTeeSet } from '@/src/repositories/teeSetsRepo';
 type RowState = { holeNumber: number; par: string; yards: string };
 
 export default function TeeSetEditorScreen() {
+  const t = useAppTheme();
   const { teeSetId } = useLocalSearchParams<{ teeSetId: string }>();
   const router = useRouter();
   const qc = useQueryClient();
@@ -76,11 +78,13 @@ export default function TeeSetEditorScreen() {
     <>
       <Stack.Screen options={{ title }} />
       <Screen scroll>
-        <Text style={styles.sub}>{teeQuery.data?.holeCount ?? '—'} holes · set par (yards optional)</Text>
+        <Text style={[styles.sub, { color: t.textMuted }]}>
+          {teeQuery.data?.holeCount ?? '—'} holes · set par (yards optional)
+        </Text>
         <View style={styles.legend}>
-          <Text style={styles.legHole}>Hole</Text>
-          <Text style={styles.legPar}>Par</Text>
-          <Text style={styles.legY}>Yards</Text>
+          <Text style={[styles.legHole, { color: t.textMuted }]}>Hole</Text>
+          <Text style={[styles.legPar, { color: t.textMuted }]}>Par</Text>
+          <Text style={[styles.legY, { color: t.textMuted }]}>Yards</Text>
         </View>
         {rows.map((r) => (
           <HoleParYardsRow
@@ -108,9 +112,9 @@ export default function TeeSetEditorScreen() {
 }
 
 const styles = StyleSheet.create({
-  sub: { marginBottom: 12, opacity: 0.8 },
+  sub: { marginBottom: 12 },
   legend: { flexDirection: 'row', marginBottom: 4, paddingLeft: 36, gap: 8 },
-  legHole: { width: 36, marginLeft: -36, fontSize: 12, fontWeight: '600', opacity: 0.65 },
-  legPar: { width: 52, fontSize: 12, fontWeight: '600', opacity: 0.65 },
-  legY: { flex: 1, fontSize: 12, fontWeight: '600', opacity: 0.65 },
+  legHole: { width: 36, marginLeft: -36, fontSize: 12, fontWeight: '600' },
+  legPar: { width: 52, fontSize: 12, fontWeight: '600' },
+  legY: { flex: 1, fontSize: 12, fontWeight: '600' },
 });
