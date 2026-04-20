@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Text, View } from '@/components/Themed';
+import { Text } from '@/components/Themed';
 import { appTypography, useAppTheme } from '@/src/theme';
 
 type Props = {

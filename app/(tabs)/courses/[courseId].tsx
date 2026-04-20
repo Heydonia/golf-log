@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useLayoutEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useNavigation } from '@react-navigation/native';
 
-import { Text, View } from '@/components/Themed';
+import { Text } from '@/components/Themed';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
 import { Screen } from '@/src/components/ui/Screen';
@@ -126,7 +126,7 @@ export default function CourseDetailScreen() {
                   style={styles.teeRowPressable}
                   accessibilityRole="button">
                   <Card style={[styles.teeRow, { borderColor: theme.border, borderRadius: theme.radiusMd }]}>
-                    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
+                    <View style={{ flex: 1 }}>
                       <Text style={[styles.teeName, { color: theme.text }]}>{tee.name}</Text>
                       <Text style={[styles.teeMeta, { color: theme.textMuted }]}>{tee.holeCount} holes</Text>
                     </View>

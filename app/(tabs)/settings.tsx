@@ -40,9 +40,15 @@ export default function SettingsScreen() {
     try {
       const r = await seedDemoData();
       if (r.skipped) {
-        Alert.alert('Seed', 'Demo course already exists.');
+        Alert.alert(
+          'Seed',
+          'Demo data is already installed, or an older demo course is still present. Delete demo data first to re-seed.',
+        );
       } else {
-        Alert.alert('Seed', 'Demo course and rounds added.');
+        Alert.alert(
+          'Seed',
+          'Added 6 demo courses (18 holes each), 40 rounds with GIR, FIR, and putts (including 10 in the current year), and a full 14-club bag with carry yardages.',
+        );
       }
       await qc.invalidateQueries();
     } catch (e) {
@@ -53,7 +59,7 @@ export default function SettingsScreen() {
   const onDeleteDemoData = () => {
     Alert.alert(
       'Delete demo data?',
-      'This removes only the seeded demo course and its rounds. Your other data is kept.',
+      'This removes all seeded demo courses, their rounds, and demo bag clubs. Your other data is kept.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -73,7 +79,12 @@ export default function SettingsScreen() {
       if (!result.deleted) {
         Alert.alert('Delete demo data', 'No seeded demo data was found.');
       } else {
-        Alert.alert('Delete demo data', `Deleted demo records (${result.roundsDeleted} rounds).`);
+        Alert.alert(
+          'Delete demo data',
+          result.roundsDeleted > 0
+            ? `Removed demo courses (${result.roundsDeleted} rounds) and demo bag clubs.`
+            : 'Removed demo bag clubs (no demo courses were on this device).',
+        );
       }
     } catch (e) {
       Alert.alert('Delete failed', String(e));

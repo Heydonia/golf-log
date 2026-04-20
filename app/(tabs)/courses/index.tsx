@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useRouter } from 'expo-router';
 import { useLayoutEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, TextInput } from 'react-native';
+import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useNavigation } from '@react-navigation/native';
 
-import { Text, View } from '@/components/Themed';
+import { Text } from '@/components/Themed';
 import { Card } from '@/src/components/ui/Card';
 import { ListEmpty } from '@/src/components/ui/ListEmpty';
 import { Screen } from '@/src/components/ui/Screen';
@@ -81,7 +81,7 @@ export default function CoursesListScreen() {
             <Link href={`/courses/${item.id}`} asChild>
               <Pressable style={styles.rowPressable} accessibilityRole="button">
                 <Card style={[styles.row, { borderColor: t.border, borderRadius: t.radiusMd }]}>
-                  <View style={{ flex: 1, backgroundColor: 'transparent' }}>
+                  <View style={{ flex: 1 }}>
                     <Text style={[styles.name, { color: t.text }]}>{item.name}</Text>
                     {item.notes ? (
                       <Text style={[styles.notes, { color: t.textSecondary }]} numberOfLines={1}>

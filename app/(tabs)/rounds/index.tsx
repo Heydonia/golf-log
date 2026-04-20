@@ -57,7 +57,7 @@ function RoundHistoryRow(props: {
         style={({ pressed }) => [styles.rowPressable, { opacity: pressed ? 0.88 : 1 }]}
         accessibilityRole="button">
         <Card style={[styles.row, { borderColor: t.border, borderRadius: t.radiusMd }]}>
-          <View style={{ flex: 1, backgroundColor: 'transparent' }}>
+          <View style={{ flex: 1 }}>
             <Text style={[styles.name, { color: t.text }]}>{item.courseName}</Text>
             <Text style={[styles.meta, { color: t.textSecondary }]}>
               {formatDateLabel(item.playedAt)} · {item.teeSetName}

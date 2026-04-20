@@ -64,7 +64,7 @@ export function HoleScoreCard(props: HoleScoreCardProps) {
 
   return (
     <Card elevated style={{ marginBottom: t.space3 }}>
-      <View style={styles.headRow}>
+      <View style={[styles.headRow, { marginBottom: t.space3, gap: t.space2 }]}>
         <Text style={[styles.holeTitle, { color: t.text }]}>Hole {props.holeNumber}</Text>
         <Text style={[styles.headMeta, { color: t.textSecondary }]}>Par {props.par}</Text>
         <Text style={[styles.headMeta, { color: t.textMuted }]}>
@@ -72,12 +72,12 @@ export function HoleScoreCard(props: HoleScoreCardProps) {
         </Text>
       </View>
 
-      <View style={styles.scoreRow}>
+      <View style={[styles.scoreRow, { gap: t.space3 }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Decrease strokes hole ${props.holeNumber}`}
           onPress={props.onDecrementStrokes}
-          style={({ pressed }) => [strokeStepStyle(t), pressed && { opacity: 0.85 }]}>
+          style={({ pressed }) => [strokeStepStyle(t), pressed && { opacity: 0.82 }]}>
           <Text style={[styles.stepSym, { color: t.primary }]}>−</Text>
         </Pressable>
         <TextInput
@@ -92,6 +92,7 @@ export function HoleScoreCard(props: HoleScoreCardProps) {
               color: t.text,
               backgroundColor: t.canvasElevated,
               borderRadius: t.radiusMd,
+              paddingVertical: t.space3,
             },
           ]}
         />
@@ -99,11 +100,11 @@ export function HoleScoreCard(props: HoleScoreCardProps) {
           accessibilityRole="button"
           accessibilityLabel={`Increase strokes hole ${props.holeNumber}`}
           onPress={props.onIncrementStrokes}
-          style={({ pressed }) => [strokeStepStyle(t), pressed && { opacity: 0.85 }]}>
+          style={({ pressed }) => [strokeStepStyle(t), pressed && { opacity: 0.82 }]}>
           <Text style={[styles.stepSym, { color: t.primary }]}>+</Text>
         </Pressable>
       </View>
-      <Text style={[styles.diffLine, { color: t.textSecondary }]}>
+      <Text style={[styles.diffLine, { color: t.textSecondary, marginTop: t.space2 }]}>
         vs par:{' '}
         <Text style={{ fontWeight: '700', color: t.text }}>
           {diff === null || Number.isNaN(diff) ? '—' : diff > 0 ? `+${diff}` : `${diff}`}
@@ -111,7 +112,7 @@ export function HoleScoreCard(props: HoleScoreCardProps) {
       </Text>
 
       {props.scoresOnly ? null : (
-      <View style={[styles.statsCol, { marginTop: t.space3, gap: t.space4 }]}>
+      <View style={[styles.statsCol, { marginTop: t.space3, gap: t.space3 }]}>
         <View style={styles.statBlock}>
           <SegmentedBool
             fullWidth
@@ -141,8 +142,8 @@ export function HoleScoreCard(props: HoleScoreCardProps) {
           )}
         </View>
         <View style={styles.statBlock}>
-          <Text style={[styles.puttsLabel, { color: t.textMuted }]}>PUTTS</Text>
-          <View style={styles.puttsControls}>
+          <Text style={[styles.puttsLabel, { color: t.textMuted, marginBottom: t.space2 }]}>PUTTS</Text>
+          <View style={[styles.puttsControls, { gap: t.space2 }]}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Decrease putts hole ${props.holeNumber}`}
@@ -152,7 +153,7 @@ export function HoleScoreCard(props: HoleScoreCardProps) {
                 {
                   borderColor: t.border,
                   backgroundColor: t.primaryMuted,
-                  opacity: puttBase <= MIN_PUTTS ? 0.35 : pressed ? 0.85 : 1,
+                  opacity: puttBase <= MIN_PUTTS ? 0.35 : pressed ? 0.82 : 1,
                 },
               ]}
               disabled={puttBase <= MIN_PUTTS}>
@@ -170,6 +171,7 @@ export function HoleScoreCard(props: HoleScoreCardProps) {
                   color: t.text,
                   backgroundColor: t.canvasElevated,
                   borderRadius: t.radiusSm,
+                  paddingVertical: t.space3,
                 },
               ]}
             />
@@ -182,7 +184,7 @@ export function HoleScoreCard(props: HoleScoreCardProps) {
                 {
                   borderColor: t.border,
                   backgroundColor: t.primaryMuted,
-                  opacity: puttBase >= MAX_PUTTS ? 0.35 : pressed ? 0.85 : 1,
+                  opacity: puttBase >= MAX_PUTTS ? 0.35 : pressed ? 0.82 : 1,
                 },
               ]}
               disabled={puttBase >= MAX_PUTTS}>
@@ -201,8 +203,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'space-between',
-    marginBottom: 12,
-    gap: 8,
   },
   holeTitle: { fontSize: 20, fontWeight: '800', flex: 1 },
   headMeta: { fontSize: 14, fontWeight: '600' },
@@ -210,17 +210,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
   },
   strokeInput: {
     minWidth: 64,
     borderWidth: 1,
-    paddingVertical: 12,
     textAlign: 'center',
     fontSize: 22,
     fontWeight: '800',
   },
-  diffLine: { marginTop: 8, fontSize: 14 },
+  diffLine: { fontSize: 14 },
   statsCol: { width: '100%' },
   statBlock: { width: '100%' },
   firBlock: { width: '100%' },
@@ -233,8 +231,8 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   firPillTxt: { fontSize: 13, fontWeight: '600' },
-  puttsLabel: { fontSize: 11, fontWeight: '700', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
-  puttsControls: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'nowrap' },
+  puttsLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  puttsControls: { flexDirection: 'row', alignItems: 'center', flexWrap: 'nowrap' },
   puttBtn: {
     width: 44,
     height: 44,
@@ -249,7 +247,6 @@ const styles = StyleSheet.create({
     minWidth: 56,
     maxWidth: 120,
     borderWidth: 1,
-    paddingVertical: 12,
     textAlign: 'center',
     fontSize: 17,
     fontWeight: '700',

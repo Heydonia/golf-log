@@ -283,15 +283,26 @@ export default function LogRoundScreen() {
     <>
       <Stack.Screen options={{ title: 'Log round' }} />
       <Screen scroll>
-        <Text style={[styles.step, { color: t.textMuted }]}>
-          Step {step} of 4 —{' '}
-          {step === 1 ? 'Course' : step === 2 ? 'Tee set' : step === 3 ? 'Date & notes' : 'Scores'}
-        </Text>
+        <View
+          style={[
+            styles.stepChip,
+            {
+              marginBottom: t.space3,
+              borderColor: t.border,
+              backgroundColor: t.surfaceMuted,
+              borderRadius: t.radiusMd,
+            },
+          ]}>
+          <Text style={[styles.step, { color: t.textMuted }]}>
+            Step {step} of 4 -{' '}
+            {step === 1 ? 'Course' : step === 2 ? 'Tee set' : step === 3 ? 'Date & notes' : 'Scores'}
+          </Text>
+        </View>
 
         {step === 1 && (
           <>
-            <Card style={styles.stepCard}>
-              <Text style={[styles.stepTitle, { color: t.text }]}>Choose a course</Text>
+            <Card style={[styles.stepCard, { marginBottom: t.space3 }]}>
+              <Text style={[styles.stepTitle, { color: t.text, marginBottom: t.space2 }]}>Choose a course</Text>
               {(coursesQuery.data ?? []).length === 0 ? (
                 <Text style={[styles.emptyHint, { color: t.textSecondary }]}>
                   No courses yet. Tap Add new course below, or add courses from the Courses tab.
@@ -305,11 +316,15 @@ export default function LogRoundScreen() {
                       setTeeSetId(null);
                       setStep(2);
                     }}
-                    style={[
+                    style={({ pressed }) => [
                       styles.pickRow,
                       {
+                        opacity: pressed ? 0.88 : 1,
                         borderColor: courseId === item.id ? t.primary : t.border,
                         backgroundColor: courseId === item.id ? t.primaryMuted : t.canvasElevated,
+                        borderRadius: t.radiusMd,
+                        marginBottom: t.space2,
+                        padding: t.space3,
                       },
                     ]}
                     accessibilityRole="button">
@@ -332,8 +347,8 @@ export default function LogRoundScreen() {
               }}
             />
             {showAddCourse ? (
-              <Card style={styles.stepCard}>
-                <Text style={[styles.stepTitle, { color: t.text }]}>New course</Text>
+              <Card style={[styles.stepCard, { marginBottom: t.space3 }]}>
+                <Text style={[styles.stepTitle, { color: t.text, marginBottom: t.space2 }]}>New course</Text>
                 <TextField
                   label="Course name"
                   value={newCourseName}
@@ -347,7 +362,7 @@ export default function LogRoundScreen() {
                   multiline
                   numberOfLines={3}
                 />
-                <View style={styles.addCourseActions}>
+                <View style={[styles.addCourseActions, { gap: t.space2, marginTop: t.space2 }]}>
                   <Button
                     title="Cancel"
                     variant="secondary"
@@ -370,173 +385,203 @@ export default function LogRoundScreen() {
 
         {step === 2 && (
           <>
-            <Button title="Back" variant="secondary" onPress={() => setStep(1)} />
-            <Card style={styles.stepCard}>
-              <Text style={[styles.stepTitle, { color: t.text }]}>Choose a tee set</Text>
-              {(teesQuery.data ?? []).length === 0 ? (
-                <Text style={[styles.emptyHint, { color: t.textSecondary }]}>
-                  No tee sets yet. Add one below (default par per hole), or open the course to customize
-                  yards and par first.
-                </Text>
-              ) : (
-                (teesQuery.data ?? []).map((item) => (
-                  <Pressable
-                    key={item.id}
-                    onPress={() => {
-                      setTeeSetId(item.id);
-                      setStrokes([]);
-                      setGirs([]);
-                      setFirs([]);
-                      setPutts([]);
-                      setTrackShotStats(true);
-                      setStep(3);
-                    }}
-                    style={[
-                      styles.pickRow,
-                      {
-                        borderColor: teeSetId === item.id ? t.primary : t.border,
-                        backgroundColor: teeSetId === item.id ? t.primaryMuted : t.canvasElevated,
-                      },
-                    ]}
-                    accessibilityRole="button">
-                    <Text style={styles.pickTitle}>{item.name}</Text>
-                    <Text style={styles.pickSub}>{item.holeCount} holes</Text>
-                  </Pressable>
-                ))
-              )}
-            </Card>
-            {(teesQuery.data ?? []).length > 0 ? (
+            <View style={[styles.stepStack, { gap: t.space3 }]}>
+              <View style={styles.backWrap}>
+                <Button title="Back" variant="secondary" onPress={() => setStep(1)} />
+              </View>
+              <Card style={[styles.stepCard, { marginBottom: t.space1 }]}>
+                <Text style={[styles.stepTitle, { color: t.text, marginBottom: t.space2 }]}>Choose a tee set</Text>
+                {(teesQuery.data ?? []).length === 0 ? (
+                  <Text style={[styles.emptyHint, { color: t.textSecondary }]}>
+                    No tee sets yet. Add one below (default par per hole), or open the course to customize
+                    yards and par first.
+                  </Text>
+                ) : (
+                  (teesQuery.data ?? []).map((item) => (
+                    <Pressable
+                      key={item.id}
+                      onPress={() => {
+                        setTeeSetId(item.id);
+                        setStrokes([]);
+                        setGirs([]);
+                        setFirs([]);
+                        setPutts([]);
+                        setTrackShotStats(true);
+                        setStep(3);
+                      }}
+                      style={({ pressed }) => [
+                        styles.pickRow,
+                        {
+                          opacity: pressed ? 0.88 : 1,
+                          borderColor: teeSetId === item.id ? t.primary : t.border,
+                          backgroundColor: teeSetId === item.id ? t.primaryMuted : t.canvasElevated,
+                          borderRadius: t.radiusMd,
+                          marginBottom: t.space2,
+                          padding: t.space3,
+                        },
+                      ]}
+                      accessibilityRole="button">
+                      <Text style={styles.pickTitle}>{item.name}</Text>
+                      <Text style={styles.pickSub}>{item.holeCount} holes</Text>
+                    </Pressable>
+                  ))
+                )}
+              </Card>
+              {(teesQuery.data ?? []).length > 0 ? (
+                <Button
+                  title={showAddTee ? 'Hide new tee set' : 'Add new tee set'}
+                  variant="secondary"
+                  onPress={() => {
+                    setShowAddTee((v) => {
+                      if (v) setNewTeeName('');
+                      return !v;
+                    });
+                  }}
+                />
+              ) : null}
+              {(teesQuery.data ?? []).length === 0 || showAddTee ? (
+                <Card style={styles.stepCard}>
+                  <Text style={[styles.stepTitle, { color: t.text, marginBottom: t.space2 }]}>New tee set</Text>
+                  <TextField
+                    label="Tee name"
+                    value={newTeeName}
+                    onChangeText={setNewTeeName}
+                    placeholder="White"
+                  />
+                  <View style={[styles.seg, { gap: t.space2, marginBottom: t.space3 }]}>
+                    <Pressable
+                      onPress={() => setNewTeeHoleCount(9)}
+                      style={({ pressed }) => [
+                        styles.segBtn,
+                        {
+                          opacity: pressed ? 0.9 : 1,
+                          borderColor: newTeeHoleCount === 9 ? t.primary : t.border,
+                          backgroundColor: newTeeHoleCount === 9 ? t.primary : t.canvasElevated,
+                          borderRadius: t.radiusMd,
+                          paddingVertical: t.space3,
+                        },
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: newTeeHoleCount === 9 }}>
+                      <Text
+                        style={
+                          newTeeHoleCount === 9
+                            ? { color: t.textInverse, fontWeight: '700' as const }
+                            : { color: t.text }
+                        }>
+                        9 holes
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => setNewTeeHoleCount(18)}
+                      style={({ pressed }) => [
+                        styles.segBtn,
+                        {
+                          opacity: pressed ? 0.9 : 1,
+                          borderColor: newTeeHoleCount === 18 ? t.primary : t.border,
+                          backgroundColor: newTeeHoleCount === 18 ? t.primary : t.canvasElevated,
+                          borderRadius: t.radiusMd,
+                          paddingVertical: t.space3,
+                        },
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: newTeeHoleCount === 18 }}>
+                      <Text
+                        style={
+                          newTeeHoleCount === 18
+                            ? { color: t.textInverse, fontWeight: '700' as const }
+                            : { color: t.text }
+                        }>
+                        18 holes
+                      </Text>
+                    </Pressable>
+                  </View>
+                  <View style={[styles.addTeeActions, { gap: t.space2, marginTop: t.space2 }]}>
+                    {(teesQuery.data ?? []).length > 0 ? (
+                      <Button
+                        title="Cancel"
+                        variant="secondary"
+                        onPress={() => {
+                          setShowAddTee(false);
+                          setNewTeeName('');
+                        }}
+                      />
+                    ) : null}
+                    <Button
+                      title="Add tee set"
+                      loading={createTeeMut.isPending}
+                      onPress={() => createTeeMut.mutate()}
+                    />
+                  </View>
+                </Card>
+              ) : null}
               <Button
-                title={showAddTee ? 'Hide new tee set' : 'Add new tee set'}
+                title="Open selected course"
                 variant="secondary"
                 onPress={() => {
-                  setShowAddTee((v) => {
-                    if (v) setNewTeeName('');
-                    return !v;
-                  });
+                  if (!courseId) return;
+                  router.push(`/courses/${courseId}`);
                 }}
               />
-            ) : null}
-            {(teesQuery.data ?? []).length === 0 || showAddTee ? (
-              <Card style={styles.stepCard}>
-                <Text style={[styles.stepTitle, { color: t.text }]}>New tee set</Text>
-                <TextField
-                  label="Tee name"
-                  value={newTeeName}
-                  onChangeText={setNewTeeName}
-                  placeholder="White"
-                />
-                <View style={styles.seg}>
-                  <Pressable
-                    onPress={() => setNewTeeHoleCount(9)}
-                    style={[
-                      styles.segBtn,
-                      {
-                        borderColor: newTeeHoleCount === 9 ? t.primary : t.border,
-                        backgroundColor: newTeeHoleCount === 9 ? t.primary : t.canvasElevated,
-                      },
-                    ]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: newTeeHoleCount === 9 }}>
-                    <Text
-                      style={
-                        newTeeHoleCount === 9
-                          ? { color: t.textInverse, fontWeight: '700' as const }
-                          : { color: t.text }
-                      }>
-                      9 holes
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => setNewTeeHoleCount(18)}
-                    style={[
-                      styles.segBtn,
-                      {
-                        borderColor: newTeeHoleCount === 18 ? t.primary : t.border,
-                        backgroundColor: newTeeHoleCount === 18 ? t.primary : t.canvasElevated,
-                      },
-                    ]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: newTeeHoleCount === 18 }}>
-                    <Text
-                      style={
-                        newTeeHoleCount === 18
-                          ? { color: t.textInverse, fontWeight: '700' as const }
-                          : { color: t.text }
-                      }>
-                      18 holes
-                    </Text>
-                  </Pressable>
-                </View>
-                <View style={styles.addTeeActions}>
-                  {(teesQuery.data ?? []).length > 0 ? (
-                    <Button
-                      title="Cancel"
-                      variant="secondary"
-                      onPress={() => {
-                        setShowAddTee(false);
-                        setNewTeeName('');
-                      }}
-                    />
-                  ) : null}
-                  <Button
-                    title="Add tee set"
-                    loading={createTeeMut.isPending}
-                    onPress={() => createTeeMut.mutate()}
-                  />
-                </View>
-              </Card>
-            ) : null}
-            <Button
-              title="Open selected course"
-              variant="secondary"
-              onPress={() => {
-                if (!courseId) return;
-                router.push(`/courses/${courseId}`);
-              }}
-            />
+            </View>
           </>
         )}
 
         {step === 3 && (
           <>
-            <Button title="Back" variant="secondary" onPress={() => setStep(2)} />
-            <Card style={styles.stepCard}>
-              <Text style={[styles.stepTitle, { color: t.text }]}>Date and notes</Text>
-              <Text style={[styles.label, { color: t.textSecondary }]}>Date played</Text>
-              <Pressable
-                onPress={() => setShowDate(true)}
-                style={[styles.dateBtn, { borderColor: t.border, backgroundColor: t.canvasElevated }]}
-                accessibilityRole="button">
-                <Text style={[styles.dateTxt, { color: t.text }]}>{playedAt.toLocaleDateString()}</Text>
-              </Pressable>
-              {showDate && (
-                <DateTimePicker
-                  value={playedAt}
-                  mode="date"
-                  display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                  onChange={(ev, d) => {
-                    if (Platform.OS === 'android') setShowDate(false);
-                    if (ev.type === 'dismissed' && Platform.OS === 'android') return;
-                    if (d) setPlayedAt(d);
-                  }}
-                  {...(Platform.OS === 'ios'
-                    ? {
-                        textColor: t.text,
-                        themeVariant: colorScheme === 'dark' ? ('dark' as const) : ('light' as const),
-                      }
-                    : {})}
-                />
-              )}
-              <TextField label="Notes (optional)" value={notes} onChangeText={setNotes} multiline />
-            </Card>
-            <Button title="Enter scores" onPress={goScores} />
+            <View style={[styles.stepStack, { gap: t.space3 }]}>
+              <View style={styles.backWrap}>
+                <Button title="Back" variant="secondary" onPress={() => setStep(2)} />
+              </View>
+              <Card style={styles.stepCard}>
+                <Text style={[styles.stepTitle, { color: t.text, marginBottom: t.space2 }]}>Date and notes</Text>
+                <Text style={[styles.label, { color: t.textSecondary }]}>Date played</Text>
+                <Pressable
+                  onPress={() => setShowDate(true)}
+                  style={({ pressed }) => [
+                    styles.dateBtn,
+                    {
+                      opacity: pressed ? 0.9 : 1,
+                      borderColor: t.border,
+                      backgroundColor: t.canvasElevated,
+                      borderRadius: t.radiusMd,
+                      padding: t.space3,
+                      marginBottom: t.space3,
+                    },
+                  ]}
+                  accessibilityRole="button">
+                  <Text style={[styles.dateTxt, { color: t.text }]}>{playedAt.toLocaleDateString()}</Text>
+                </Pressable>
+                {showDate && (
+                  <DateTimePicker
+                    value={playedAt}
+                    mode="date"
+                    display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                    onChange={(ev, d) => {
+                      if (Platform.OS === 'android') setShowDate(false);
+                      if (ev.type === 'dismissed' && Platform.OS === 'android') return;
+                      if (d) setPlayedAt(d);
+                    }}
+                    {...(Platform.OS === 'ios'
+                      ? {
+                          textColor: t.text,
+                          themeVariant: colorScheme === 'dark' ? ('dark' as const) : ('light' as const),
+                        }
+                      : {})}
+                  />
+                )}
+                <TextField label="Notes (optional)" value={notes} onChangeText={setNotes} multiline />
+              </Card>
+              <Button title="Enter scores" onPress={goScores} />
+            </View>
           </>
         )}
 
         {step === 4 && (
           <>
-            <Button title="Back" variant="secondary" onPress={() => setStep(3)} />
+            <View style={styles.backWrap}>
+              <Button title="Back" variant="secondary" onPress={() => setStep(3)} />
+            </View>
             {teeHolesQuery.isLoading ? (
               <Text>Loading tee…</Text>
             ) : (
@@ -544,7 +589,15 @@ export default function LogRoundScreen() {
                 <View
                   style={[
                     styles.totalBanner,
-                    { backgroundColor: t.surfaceMuted, borderColor: t.border },
+                    {
+                      backgroundColor: t.surfaceMuted,
+                      borderColor: t.border,
+                      borderRadius: t.radiusMd,
+                      paddingVertical: t.space3,
+                      paddingHorizontal: t.space3,
+                      marginTop: t.space2,
+                      marginBottom: t.space3,
+                    },
                   ]}>
                   <Text style={[styles.totalLine, { color: t.text }]}>
                     Gross {totals.ok ? totals.gross : '—'} / Par {totals.par}
@@ -580,7 +633,7 @@ export default function LogRoundScreen() {
                   </View>
                 </Card>
                 {teeHoles.length === 18 ? (
-                  <SectionHeader title="Front nine" subtitle="Holes 1–9" style={{ marginTop: t.space2 }} />
+                  <SectionHeader title="Front nine" subtitle="Holes 1–9" style={{ marginTop: t.space3 }} />
                 ) : null}
                 {teeHoles.map((h, i) => (
                   <Fragment key={h.id}>
@@ -635,8 +688,23 @@ export default function LogRoundScreen() {
                     />
                   </Fragment>
                 ))}
-                <View style={{ height: t.space4 }} />
-                <Button title="Save round" loading={save.isPending} onPress={() => save.mutate()} />
+                <Card
+                  style={[
+                    styles.saveWrapCard,
+                    {
+                      marginTop: t.space3,
+                      marginBottom: t.space2,
+                      borderColor: t.border,
+                      backgroundColor: t.surface,
+                      borderRadius: t.radiusMd,
+                    },
+                  ]}>
+                  <Text style={[styles.saveWrapTitle, { color: t.text }]}>Ready to save?</Text>
+                  <Text style={[styles.saveWrapHint, { color: t.textMuted }]}>
+                    Review hole entries above, then save your round.
+                  </Text>
+                  <Button title="Save round" loading={save.isPending} onPress={() => save.mutate()} />
+                </Card>
               </>
             )}
           </>
@@ -647,42 +715,38 @@ export default function LogRoundScreen() {
 }
 
 const styles = StyleSheet.create({
-  step: { fontSize: 14, marginBottom: 12 },
-  stepCard: { marginBottom: 12 },
+  stepChip: {
+    borderWidth: 1,
+    alignSelf: 'flex-start',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  step: { fontSize: 14, fontWeight: '600' },
+  stepCard: {},
+  stepStack: {},
+  backWrap: { marginBottom: 2 },
   emptyHint: { fontSize: 14, lineHeight: 20 },
-  addCourseActions: { flexDirection: 'row', gap: 10, marginTop: 8 },
-  addTeeActions: { flexDirection: 'row', gap: 10, marginTop: 8 },
-  seg: { flexDirection: 'row', gap: 10, marginBottom: 12 },
+  addCourseActions: { flexDirection: 'row' },
+  addTeeActions: { flexDirection: 'row' },
+  seg: { flexDirection: 'row' },
   segBtn: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: 12,
     borderWidth: 1,
     alignItems: 'center',
   },
-  stepTitle: { fontSize: 16, fontWeight: '800', marginBottom: 10 },
+  stepTitle: { fontSize: 16, fontWeight: '800' },
   pickRow: {
-    padding: 14,
-    borderRadius: 12,
     borderWidth: 1,
-    marginBottom: 10,
   },
   pickTitle: { fontSize: 17, fontWeight: '600' },
   pickSub: { marginTop: 4, fontSize: 13, opacity: 0.75 },
   label: { fontWeight: '600', marginBottom: 8 },
   dateBtn: {
-    padding: 14,
-    borderRadius: 12,
     borderWidth: 1,
-    marginBottom: 12,
   },
   dateTxt: { fontSize: 16, fontWeight: '600' },
   totalBanner: {
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 12,
     borderWidth: 1,
-    marginBottom: 12,
   },
   totalLine: { fontSize: 17, fontWeight: '800' },
   vs: { fontWeight: '600' },
@@ -695,4 +759,7 @@ const styles = StyleSheet.create({
   trackCopy: { flex: 1 },
   trackTitle: { fontSize: 16, fontWeight: '700' },
   trackHint: { fontSize: 13, marginTop: 4, lineHeight: 18 },
+  saveWrapCard: { borderWidth: 1 },
+  saveWrapTitle: { fontSize: 16, fontWeight: '700', marginBottom: 4 },
+  saveWrapHint: { fontSize: 13, lineHeight: 18, marginBottom: 10 },
 });

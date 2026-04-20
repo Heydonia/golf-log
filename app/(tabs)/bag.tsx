@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import DraggableFlatList, { type RenderItemParams } from 'react-native-draggable-flatlist';
 
 import { Text } from '@/components/Themed';
 import { Button } from '@/src/components/ui/Button';
@@ -28,7 +29,7 @@ import { useAppTheme } from '@/src/theme';
 import {
   createBagClub,
   listBagClubs,
-  moveBagClub,
+  reorderBagClubs,
   softDeleteBagClub,
   updateBagClub,
 } from '@/src/repositories/bagRepo';
@@ -37,35 +38,37 @@ type ModalMode = 'closed' | 'add' | 'edit';
 
 function CompactClubRow({
   club,
-  index,
-  total,
   onEdit,
-  onMove,
-  movePending,
+  drag,
+  isActive,
+  reorderDisabled,
 }: {
   club: BagClub;
-  index: number;
-  total: number;
   onEdit: (c: BagClub) => void;
-  onMove: (id: string, dir: 'up' | 'down') => void;
-  movePending: boolean;
+  drag: () => void;
+  isActive: boolean;
+  reorderDisabled: boolean;
 }) {
   const t = useAppTheme();
-  const isLast = index === total - 1;
   return (
-    <View
+    <Card
       style={[
         styles.compactRow,
         {
-          borderBottomWidth: isLast ? 0 : StyleSheet.hairlineWidth,
-          borderBottomColor: t.divider,
+          borderColor: t.border,
+          borderRadius: t.radiusMd,
+          paddingVertical: t.space3,
+          paddingHorizontal: t.space4,
+          backgroundColor: isActive ? t.primaryMuted : t.surface,
         },
       ]}>
       <Pressable
         style={styles.compactMain}
         onPress={() => onEdit(club)}
+        onLongPress={drag}
+        disabled={reorderDisabled}
         accessibilityRole="button"
-        accessibilityLabel={`Edit ${club.label}`}>
+        accessibilityLabel={`Edit ${club.label}. Long press and drag to reorder.`}>
         <Text style={[styles.compactLabel, { color: t.text }]} numberOfLines={1}>
           {club.label}
         </Text>
@@ -73,23 +76,18 @@ function CompactClubRow({
       </Pressable>
       <View style={styles.compactReorder}>
         <Pressable
-          onPress={() => onMove(club.id, 'up')}
-          disabled={index === 0 || movePending}
-          style={[styles.compactIconBtn, { opacity: index === 0 ? 0.35 : 1 }]}
+          onPressIn={drag}
+          disabled={reorderDisabled}
+          style={({ pressed }) => [
+            styles.compactIconBtn,
+            { opacity: reorderDisabled ? 0.35 : pressed ? 0.7 : 1 },
+          ]}
           accessibilityRole="button"
-          accessibilityLabel="Move up">
-          <FontAwesome name="chevron-up" size={16} color={t.primary} />
-        </Pressable>
-        <Pressable
-          onPress={() => onMove(club.id, 'down')}
-          disabled={index >= total - 1 || movePending}
-          style={[styles.compactIconBtn, { opacity: index >= total - 1 ? 0.35 : 1 }]}
-          accessibilityRole="button"
-          accessibilityLabel="Move down">
-          <FontAwesome name="chevron-down" size={16} color={t.primary} />
+          accessibilityLabel="Drag to reorder club">
+          <FontAwesome name="bars" size={16} color={t.primary} />
         </Pressable>
       </View>
-    </View>
+    </Card>
   );
 }
 
@@ -102,6 +100,7 @@ export default function BagScreen() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftLabel, setDraftLabel] = useState('');
   const [draftCarry, setDraftCarry] = useState('');
+  const [clubs, setClubs] = useState<BagClub[]>([]);
 
   const listQuery = useQuery({
     queryKey: ['bagClubs'],
@@ -129,10 +128,13 @@ export default function BagScreen() {
     setDraftCarry(String(club.carryYards));
   }, []);
 
-  const moveMut = useMutation({
-    mutationFn: ({ id, dir }: { id: string; dir: 'up' | 'down' }) => moveBagClub(id, dir),
+  const reorderMut = useMutation({
+    mutationFn: (orderedIds: string[]) => reorderBagClubs(orderedIds),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['bagClubs'] }),
-    onError: (e: Error) => Alert.alert('Could not move', e.message),
+    onError: async (e: Error) => {
+      Alert.alert('Could not reorder', e.message);
+      await qc.invalidateQueries({ queryKey: ['bagClubs'] });
+    },
   });
 
   const saveMut = useMutation({
@@ -189,7 +191,10 @@ export default function BagScreen() {
     saveMut.mutate({ mode: modalMode, id: editingId, label: draftLabel, carry: draftCarry });
   };
 
-  const clubs = listQuery.data ?? [];
+  useEffect(() => {
+    setClubs(listQuery.data ?? []);
+  }, [listQuery.data]);
+
   const modalOpen = modalMode !== 'closed';
 
   return (
@@ -220,15 +225,10 @@ export default function BagScreen() {
           ),
         }}
       />
-      <Screen
-        scroll
-        refreshing={listQuery.isFetching}
-        onRefresh={() => {
-          void listQuery.refetch();
-        }}>
+      <Screen>
         <SectionHeader
           title="Carry yardages"
-          subtitle="Tap a row to edit. Use arrows to reorder."
+          subtitle="Tap a row to edit. Long press and drag to reorder."
         />
 
         {listQuery.isLoading ? (
@@ -236,23 +236,30 @@ export default function BagScreen() {
         ) : clubs.length === 0 ? (
           <ListEmpty title="No clubs yet" subtitle="Tap + above to add your first club." />
         ) : (
-          <Card
-            style={[
-              styles.listCard,
-              { borderColor: t.borderStrong, borderRadius: t.radiusMd, backgroundColor: t.surfaceMuted },
-            ]}>
-            {clubs.map((club, index) => (
+          <DraggableFlatList
+            data={clubs}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={{ paddingBottom: t.space4 }}
+            refreshing={listQuery.isFetching}
+            onRefresh={() => {
+              void listQuery.refetch();
+            }}
+            ItemSeparatorComponent={() => <View style={{ height: t.space2 }} />}
+            onDragEnd={({ data, from, to }) => {
+              setClubs(data);
+              if (from === to) return;
+              reorderMut.mutate(data.map((x) => x.id));
+            }}
+            renderItem={({ item, drag, isActive }: RenderItemParams<BagClub>) => (
               <CompactClubRow
-                key={club.id}
-                club={club}
-                index={index}
-                total={clubs.length}
+                club={item}
                 onEdit={openEdit}
-                onMove={(id, dir) => moveMut.mutate({ id, dir })}
-                movePending={moveMut.isPending}
+                drag={drag}
+                isActive={isActive}
+                reorderDisabled={reorderMut.isPending || saveMut.isPending || deleteMut.isPending}
               />
-            ))}
-          </Card>
+            )}
+          />
         )}
       </Screen>
 
@@ -321,27 +328,23 @@ export default function BagScreen() {
 }
 
 const styles = StyleSheet.create({
-  listCard: { paddingVertical: 0, paddingHorizontal: 0, overflow: 'hidden', marginBottom: 12 },
   compactRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 48,
-    paddingLeft: 14,
-    paddingRight: 6,
   },
   compactMain: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 12,
-    paddingRight: 8,
+    paddingVertical: 2,
+    paddingRight: 10,
     gap: 12,
   },
-  compactLabel: { flex: 1, fontSize: 16, fontWeight: '600' },
+  compactLabel: { flex: 1, fontSize: 16, fontWeight: '700' },
   compactYards: { fontSize: 15, fontWeight: '700', minWidth: 56, textAlign: 'right' },
   compactReorder: { flexDirection: 'column', justifyContent: 'center' },
-  compactIconBtn: { paddingVertical: 6, paddingHorizontal: 8 },
+  compactIconBtn: { paddingVertical: 8, paddingHorizontal: 8 },
   modalRoot: { flex: 1 },
   modalBackdrop: {
     ...StyleSheet.absoluteFillObject,

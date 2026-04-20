@@ -150,3 +150,40 @@ export async function moveBagClub(id: string, direction: 'up' | 'down'): Promise
     );
   });
 }
+
+export async function reorderBagClubs(orderedIds: string[]): Promise<void> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<{ id: string }>(
+    `SELECT id FROM bag_clubs WHERE deleted_at IS NULL ORDER BY sort_order ASC, created_at ASC`,
+  );
+
+  if (rows.length !== orderedIds.length) {
+    throw new Error('Bag changed while reordering. Pull to refresh and try again.');
+  }
+
+  const existing = new Set(rows.map((r) => r.id));
+  if (new Set(orderedIds).size !== orderedIds.length) {
+    throw new Error('Invalid reorder payload.');
+  }
+  for (const id of orderedIds) {
+    if (!existing.has(id)) {
+      throw new Error('Bag changed while reordering. Pull to refresh and try again.');
+    }
+  }
+
+  const now = Date.now();
+  await db.withTransactionAsync(async () => {
+    for (let i = 0; i < orderedIds.length; i += 1) {
+      const id = orderedIds[i];
+      if (!id) continue;
+      await db.runAsync(
+        `UPDATE bag_clubs
+         SET sort_order = ?, updated_at = ?
+         WHERE id = ? AND deleted_at IS NULL`,
+        i + 1,
+        now,
+        id,
+      );
+    }
+  });
+}
