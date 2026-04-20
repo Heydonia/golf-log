@@ -33,6 +33,13 @@ yarn-error.*
 # local env files
 .env*.local
 
+# SSH deploy keys (never commit private material)
+golf-log-deploy
+golf-log-deploy.pub
+
+# Accidental nested clone at repo root (same name as project)
+/golf-log/
+
 # typescript
 *.tsbuildinfo
 
