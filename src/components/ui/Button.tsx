@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
 import { Text } from '@/components/Themed';
-import { useAppTheme } from '@/src/theme';
+import { appTypography, useAppTheme } from '@/src/theme';
 
 type Props = {
   title: string;
@@ -61,6 +61,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: 48,
   },
-  label: { fontSize: 16, fontWeight: '600' },
+  label: { ...appTypography.buttonLabel },
   disabled: { opacity: 0.45 },
 });

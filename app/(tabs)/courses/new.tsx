@@ -5,6 +5,7 @@ import { Alert, StyleSheet } from 'react-native';
 
 import { Text } from '@/components/Themed';
 import { Button } from '@/src/components/ui/Button';
+import { Card } from '@/src/components/ui/Card';
 import { Screen } from '@/src/components/ui/Screen';
 import { TextField } from '@/src/components/ui/TextField';
 import { useAppTheme } from '@/src/theme';
@@ -40,15 +41,17 @@ export default function NewCourseScreen() {
     <>
       <Stack.Screen options={{ title: 'New course' }} />
       <Screen scroll>
-        <TextField label="Course name" value={name} onChangeText={setName} autoFocus />
-        <TextField
-          label="Notes (optional)"
-          value={notes}
-          onChangeText={setNotes}
-          multiline
-          numberOfLines={3}
-        />
-        {error ? <Text style={[styles.err, { color: t.danger }]}>{error}</Text> : null}
+        <Card style={styles.formCard}>
+          <TextField label="Course name" value={name} onChangeText={setName} autoFocus />
+          <TextField
+            label="Notes (optional)"
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+            numberOfLines={3}
+          />
+          {error ? <Text style={[styles.err, { color: t.danger }]}>{error}</Text> : null}
+        </Card>
         <Button title="Save" loading={save.isPending} onPress={() => save.mutate()} />
       </Screen>
     </>
@@ -56,5 +59,6 @@ export default function NewCourseScreen() {
 }
 
 const styles = StyleSheet.create({
+  formCard: { marginBottom: 12 },
   err: { marginBottom: 12, fontSize: 14 },
 });

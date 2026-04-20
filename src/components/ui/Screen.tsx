@@ -1,5 +1,5 @@
 import { type PropsWithChildren } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { Platform, RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { View } from '@/components/Themed';
@@ -7,6 +7,8 @@ import { useAppTheme } from '@/src/theme';
 
 type Props = PropsWithChildren<{
   scroll?: boolean;
+  refreshing?: boolean;
+  onRefresh?: () => void | Promise<void>;
 }>;
 
 export function Screen(props: Props) {
@@ -18,6 +20,19 @@ export function Screen(props: Props) {
   };
   const fillPad = { flex: 1, paddingHorizontal: t.space4, paddingTop: t.space2 };
 
+  // Pull-to-refresh: primary use on native; Expo/RN still attach on web where supported.
+  const refresh =
+    props.scroll && props.onRefresh != null ? (
+      <RefreshControl
+        refreshing={props.refreshing ?? false}
+        onRefresh={() => {
+          void Promise.resolve(props.onRefresh?.());
+        }}
+        tintColor={Platform.OS === 'ios' ? t.primary : undefined}
+        colors={Platform.OS === 'android' ? [t.primary] : undefined}
+      />
+    ) : undefined;
+
   if (props.scroll) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: t.canvas }]} edges={['left', 'right', 'bottom']}>
@@ -25,7 +40,8 @@ export function Screen(props: Props) {
           style={{ backgroundColor: t.canvas }}
           contentContainerStyle={scrollPad}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag">
+          keyboardDismissMode="on-drag"
+          refreshControl={refresh}>
           {props.children}
         </ScrollView>
       </SafeAreaView>

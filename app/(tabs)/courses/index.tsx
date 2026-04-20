@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useRouter } from 'expo-router';
 import { useLayoutEffect, useMemo, useState } from 'react';
-import { FlatList, Platform, Pressable, StyleSheet, TextInput } from 'react-native';
+import { FlatList, Pressable, StyleSheet, TextInput } from 'react-native';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useNavigation } from '@react-navigation/native';
 
 import { Text, View } from '@/components/Themed';
+import { Card } from '@/src/components/ui/Card';
 import { ListEmpty } from '@/src/components/ui/ListEmpty';
 import { Screen } from '@/src/components/ui/Screen';
 import { useAppTheme } from '@/src/theme';
@@ -42,24 +43,26 @@ export default function CoursesListScreen() {
   return (
     <>
       <Screen>
-        <TextInput
-          placeholder="Search courses"
-          placeholderTextColor={t.textMuted}
-          value={q}
-          onChangeText={setQ}
-          style={[
-            styles.search,
-            {
-              borderColor: t.borderStrong,
-              color: t.text,
-              backgroundColor: t.canvasElevated,
-              borderRadius: t.radiusMd,
-            },
-          ]}
-        />
+        <Card style={styles.searchCard}>
+          <TextInput
+            placeholder="Search courses"
+            placeholderTextColor={t.textMuted}
+            value={q}
+            onChangeText={setQ}
+            style={[
+              styles.search,
+              {
+                borderColor: t.border,
+                color: t.text,
+                backgroundColor: t.canvasElevated,
+                borderRadius: t.radiusMd,
+              },
+            ]}
+          />
+        </Card>
         <FlatList
           style={{ flex: 1, backgroundColor: t.canvas }}
-          contentContainerStyle={{ paddingBottom: t.space4 }}
+          contentContainerStyle={{ paddingBottom: t.space4, gap: 14 }}
           data={data}
           keyExtractor={(item) => item.id}
           refreshing={query.isFetching}
@@ -76,34 +79,18 @@ export default function CoursesListScreen() {
           }
           renderItem={({ item }) => (
             <Link href={`/courses/${item.id}`} asChild>
-              <Pressable
-                style={[
-                  styles.row,
-                  {
-                    borderColor: t.borderStrong,
-                    backgroundColor: t.canvasElevated,
-                    ...Platform.select({
-                      ios: {
-                        shadowColor: t.shadowColor,
-                        shadowOffset: { width: 0, height: 3 },
-                        shadowOpacity: 1,
-                        shadowRadius: 7,
-                      },
-                      android: { elevation: 3 },
-                      default: {},
-                    }),
-                  },
-                ]}
-                accessibilityRole="button">
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.name, { color: t.text }]}>{item.name}</Text>
-                  {item.notes ? (
-                    <Text style={[styles.notes, { color: t.textSecondary }]} numberOfLines={1}>
-                      {item.notes}
-                    </Text>
-                  ) : null}
-                </View>
-                <FontAwesome name="chevron-right" size={16} color={t.textSecondary} />
+              <Pressable style={styles.rowPressable} accessibilityRole="button">
+                <Card style={[styles.row, { borderColor: t.border, borderRadius: t.radiusMd }]}>
+                  <View style={{ flex: 1, backgroundColor: 'transparent' }}>
+                    <Text style={[styles.name, { color: t.text }]}>{item.name}</Text>
+                    {item.notes ? (
+                      <Text style={[styles.notes, { color: t.textSecondary }]} numberOfLines={1}>
+                        {item.notes}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <FontAwesome name="chevron-right" size={16} color={t.textSecondary} />
+                </Card>
               </Pressable>
             </Link>
           )}
@@ -114,22 +101,21 @@ export default function CoursesListScreen() {
 }
 
 const styles = StyleSheet.create({
+  searchCard: { marginBottom: 12, padding: 10 },
   search: {
-    borderWidth: 2,
+    borderWidth: 1,
     paddingHorizontal: 12,
-    paddingVertical: 12,
-    marginBottom: 12,
+    paddingVertical: 11,
     fontSize: 16,
   },
+  rowPressable: { marginBottom: 0 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 20,
-    paddingHorizontal: 16,
-    marginBottom: 14,
-    borderWidth: 2,
-    borderRadius: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    gap: 10,
   },
-  name: { fontSize: 18, fontWeight: '700' },
-  notes: { marginTop: 5, fontSize: 14, fontWeight: '500' },
+  name: { fontSize: 16, fontWeight: '700' },
+  notes: { marginTop: 4, fontSize: 13, fontWeight: '500' },
 });

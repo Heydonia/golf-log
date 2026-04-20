@@ -16,20 +16,21 @@ const DEMO_HOLES: { holeNumber: number; par: number; yards: number | null }[] = 
   { holeNumber: 8, par: 4, yards: 350 },
   { holeNumber: 9, par: 3, yards: 140 },
 ];
+const DEMO_COURSE_NAME = 'Pitch & Putt — Demo';
 
 /** Dev-only seed using the same repos as production UI. */
 export async function seedDemoData(): Promise<{ skipped: boolean }> {
   const db = await getDatabase();
   const existing = await db.getFirstAsync<{ id: string }>(
-    `SELECT id FROM courses WHERE name = ? LIMIT 1`,
-    'Pitch & Putt — Demo',
+    `SELECT id FROM courses WHERE name = ? AND deleted_at IS NULL LIMIT 1`,
+    DEMO_COURSE_NAME,
   );
   if (existing) {
     return { skipped: true };
   }
 
   const course = await createCourse({
-    name: 'Pitch & Putt — Demo',
+    name: DEMO_COURSE_NAME,
     notes: 'Seeded for UI testing',
   });
   const tee = await createTeeSetWithDefaultHoles({
@@ -90,5 +91,91 @@ export async function seedDemoData(): Promise<{ skipped: boolean }> {
     holes: round3Shots,
   });
 
+  const round4Strokes = [3, 2, 4, 5, 3, 4, 5, 4, 3];
+  const round4Shots: RoundHoleShotInput[] = round4Strokes.map((strokes, i) => ({
+    strokes,
+    gir: [1, 1, 1, 0, 1, 1, 1, 1, 1][i]! as 0 | 1,
+    fir: [null, null, 1, 0, null, 1, 1, 1, null][i] as 0 | 1 | null,
+    putts: [2, 1, 2, 2, 2, 2, 2, 2, 2][i]!,
+  }));
+  await createRoundWithHoles({
+    courseId: course.id,
+    teeSetId: tee.id,
+    playedAt: base + 5 * day,
+    notes: 'Solid GIR/FIR day',
+    holes: round4Shots,
+  });
+
   return { skipped: false };
+}
+
+export async function deleteDemoData(): Promise<{ deleted: boolean; roundsDeleted: number }> {
+  const db = await getDatabase();
+  const course = await db.getFirstAsync<{ id: string }>(
+    `SELECT id FROM courses WHERE name = ? AND deleted_at IS NULL LIMIT 1`,
+    DEMO_COURSE_NAME,
+  );
+  if (!course) {
+    return { deleted: false, roundsDeleted: 0 };
+  }
+
+  const now = Date.now();
+  const roundIds = await db.getAllAsync<{ id: string }>(
+    `SELECT id FROM rounds WHERE course_id = ? AND deleted_at IS NULL`,
+    course.id,
+  );
+  const teeSetIds = await db.getAllAsync<{ id: string }>(
+    `SELECT id FROM tee_sets WHERE course_id = ? AND deleted_at IS NULL`,
+    course.id,
+  );
+
+  await db.withTransactionAsync(async () => {
+    for (const r of roundIds) {
+      await db.runAsync(
+        `UPDATE round_holes
+         SET deleted_at = ?, updated_at = ?
+         WHERE round_id = ? AND deleted_at IS NULL`,
+        now,
+        now,
+        r.id,
+      );
+    }
+    await db.runAsync(
+      `UPDATE rounds
+       SET deleted_at = ?, updated_at = ?
+       WHERE course_id = ? AND deleted_at IS NULL`,
+      now,
+      now,
+      course.id,
+    );
+
+    for (const ts of teeSetIds) {
+      await db.runAsync(
+        `UPDATE tee_holes
+         SET deleted_at = ?, updated_at = ?
+         WHERE tee_set_id = ? AND deleted_at IS NULL`,
+        now,
+        now,
+        ts.id,
+      );
+    }
+    await db.runAsync(
+      `UPDATE tee_sets
+       SET deleted_at = ?, updated_at = ?
+       WHERE course_id = ? AND deleted_at IS NULL`,
+      now,
+      now,
+      course.id,
+    );
+    await db.runAsync(
+      `UPDATE courses
+       SET deleted_at = ?, updated_at = ?
+       WHERE id = ? AND deleted_at IS NULL`,
+      now,
+      now,
+      course.id,
+    );
+  });
+
+  return { deleted: true, roundsDeleted: roundIds.length };
 }

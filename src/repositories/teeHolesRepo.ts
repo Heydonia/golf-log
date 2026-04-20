@@ -1,8 +1,6 @@
 import { getDatabase } from '@/src/db/client';
 import type { TeeHole } from '@/src/domain/models';
 import { assertValidHoleNumber, assertValidPar, assertValidYards } from '@/src/domain/validation';
-import { getOrCreateDeviceId } from '@/src/sync/deviceRepo';
-import { enqueueSyncMutation } from '@/src/sync/queueRepo';
 
 type TeeHoleRow = {
   id: string;
@@ -59,14 +57,13 @@ export async function updateTeeHoles(
   }
 
   await db.withTransactionAsync(async () => {
-    const teeSetRevision = await db.getFirstAsync<{ sync_revision: number }>(
-      `SELECT sync_revision FROM tee_sets WHERE id = ? AND deleted_at IS NULL`,
+    const teeSet = await db.getFirstAsync<{ id: string }>(
+      `SELECT id FROM tee_sets WHERE id = ? AND deleted_at IS NULL`,
       teeSetId,
     );
-    if (!teeSetRevision) {
+    if (!teeSet) {
       throw new Error('Tee set was not found');
     }
-    const deviceId = await getOrCreateDeviceId(db);
     const now = Date.now();
     for (const r of rows) {
       assertValidHoleNumber(r.holeNumber, `Hole ${r.holeNumber}`);
@@ -75,12 +72,11 @@ export async function updateTeeHoles(
 
       const result = await db.runAsync(
         `UPDATE tee_holes
-         SET par = ?, yards = ?, updated_at = ?, origin_device_id = ?, sync_revision = sync_revision + 1
+         SET par = ?, yards = ?, updated_at = ?
          WHERE tee_set_id = ? AND hole_number = ? AND deleted_at IS NULL`,
         r.par,
         r.yards,
         now,
-        deviceId,
         teeSetId,
         r.holeNumber,
       );
@@ -88,25 +84,15 @@ export async function updateTeeHoles(
         throw new Error(`Hole ${r.holeNumber} was not found for this tee set`);
       }
     }
-    const nextTeeSetRevision = teeSetRevision.sync_revision + 1;
     const touch = await db.runAsync(
       `UPDATE tee_sets
-       SET updated_at = ?, origin_device_id = ?, sync_revision = ?
+       SET updated_at = ?
        WHERE id = ? AND deleted_at IS NULL`,
       now,
-      deviceId,
-      nextTeeSetRevision,
       teeSetId,
     );
     if (touch.changes === 0) {
       throw new Error('Tee set was not found');
     }
-    await enqueueSyncMutation(db, {
-      entityType: 'tee_set',
-      entityId: teeSetId,
-      operation: 'upsert',
-      syncRevision: nextTeeSetRevision,
-      enqueuedAt: now,
-    });
   });
 }

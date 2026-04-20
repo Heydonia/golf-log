@@ -1,7 +1,7 @@
 import { StyleSheet, View, type ViewProps } from 'react-native';
 
 import { Text } from '@/components/Themed';
-import { useAppTheme } from '@/src/theme';
+import { appTypography, useAppTheme } from '@/src/theme';
 
 type Props = ViewProps & {
   title: string;
@@ -23,6 +23,6 @@ export function SectionHeader(props: Props) {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 17, fontWeight: '800', letterSpacing: 0.2 },
-  sub: { marginTop: 5, fontSize: 13, lineHeight: 18 },
+  title: { ...appTypography.sectionTitle },
+  sub: { ...appTypography.meta, marginTop: 5, lineHeight: 18 },
 });

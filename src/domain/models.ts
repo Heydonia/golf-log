@@ -50,9 +50,9 @@ export type RoundHole = {
 /** One hole line when creating a round; aligned with tee hole order. */
 export type RoundHoleShotInput = {
   strokes: number;
-  gir: 0 | 1;
+  gir: 0 | 1 | null;
   fir: 0 | 1 | null;
-  putts: number;
+  putts: number | null;
 };
 
 export type CourseStats = {
@@ -77,6 +77,18 @@ export type HoleAverage = {
   parAtPlay: number;
   avgStrokes: number;
   roundsCount: number;
+  /** Percent 0–100, one decimal; null if no holes with GIR logged for this hole number. */
+  girPct: number | null;
+  /** Percent on par 4/5 rows with FIR recorded; null if none. */
+  firPct: number | null;
+  /** null if no holes with putts logged for this hole number. */
+  avgPutts: number | null;
+};
+
+/** All courses; rounds with exactly 18 scored holes (non-deleted). */
+export type HomeScoreAverages = {
+  avg18All: number | null;
+  avg18ThisYear: number | null;
 };
 
 export type RoundListItem = Round & {
@@ -84,4 +96,14 @@ export type RoundListItem = Round & {
   teeSetName: string;
   gross: number;
   parTotal: number;
+};
+
+/** User bag yardage book (carry distances). */
+export type BagClub = {
+  id: string;
+  label: string;
+  carryYards: number;
+  sortOrder: number;
+  createdAt: number;
+  updatedAt: number;
 };

@@ -2,7 +2,7 @@ import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { Tabs } from 'expo-router';
 
 import { useClientOnlyValue } from '@/components/useClientOnlyValue';
-import { useAppTheme } from '@/src/theme';
+import { appTypography, fontFamily, useAppTheme } from '@/src/theme';
 
 function TabBarIcon(props: { name: React.ComponentProps<typeof FontAwesome>['name']; color: string }) {
   return <FontAwesome size={22} style={{ marginBottom: -2 }} {...props} />;
@@ -17,9 +17,15 @@ export default function TabLayout() {
         tabBarActiveTintColor: t.primary,
         tabBarInactiveTintColor: t.tabIconDefault,
         tabBarStyle: { backgroundColor: t.tabBarBg, borderTopColor: t.divider },
+        tabBarLabelStyle: appTypography.tabLabel,
         headerStyle: { backgroundColor: t.canvas },
         headerTintColor: t.text,
-        headerTitleStyle: { fontWeight: '600', color: t.text },
+        headerTitleStyle: {
+          fontFamily: fontFamily.headingBold,
+          fontSize: 17,
+          fontWeight: '700',
+          color: t.text,
+        },
         headerShadowVisible: false,
         headerShown: useClientOnlyValue(false, true),
       }}>
@@ -31,11 +37,11 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="courses"
+        name="stats"
         options={{
-          title: 'Courses',
+          title: 'Stats',
           headerShown: false,
-          tabBarIcon: ({ color }) => <TabBarIcon name="flag" color={color} />,
+          tabBarIcon: ({ color }) => <TabBarIcon name="bar-chart" color={color} />,
         }}
       />
       <Tabs.Screen
@@ -47,11 +53,11 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="stats"
+        name="courses"
         options={{
-          title: 'Stats',
+          title: 'Courses',
           headerShown: false,
-          tabBarIcon: ({ color }) => <TabBarIcon name="bar-chart" color={color} />,
+          tabBarIcon: ({ color }) => <TabBarIcon name="flag" color={color} />,
         }}
       />
       <Tabs.Screen
@@ -59,6 +65,13 @@ export default function TabLayout() {
         options={{
           title: 'Settings',
           tabBarIcon: ({ color }) => <TabBarIcon name="cog" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="bag"
+        options={{
+          title: 'My bag',
+          href: null,
         }}
       />
     </Tabs>

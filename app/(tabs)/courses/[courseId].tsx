@@ -7,6 +7,7 @@ import { useNavigation } from '@react-navigation/native';
 
 import { Text, View } from '@/components/Themed';
 import { Button } from '@/src/components/ui/Button';
+import { Card } from '@/src/components/ui/Card';
 import { Screen } from '@/src/components/ui/Screen';
 import { TextField } from '@/src/components/ui/TextField';
 import { MAX_TEE_SET_NAME_LENGTH } from '@/src/constants/limits';
@@ -113,20 +114,24 @@ export default function CourseDetailScreen() {
         ) : (
           <>
             {c.notes ? (
-              <Text style={[styles.notes, { color: theme.textSecondary }]}>{c.notes}</Text>
+              <Card style={styles.notesCard}>
+                <Text style={[styles.notes, { color: theme.textSecondary }]}>{c.notes}</Text>
+              </Card>
             ) : null}
 
             <Text style={[styles.h2, { color: theme.text }]}>Tee sets</Text>
             {(teesQuery.data ?? []).map((tee) => (
               <Link key={tee.id} href={`/courses/tee/${tee.id}`} asChild>
                 <Pressable
-                  style={[styles.teeRow, { borderBottomColor: theme.divider }]}
+                  style={styles.teeRowPressable}
                   accessibilityRole="button">
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.teeName, { color: theme.text }]}>{tee.name}</Text>
-                    <Text style={[styles.teeMeta, { color: theme.textMuted }]}>{tee.holeCount} holes</Text>
-                  </View>
-                  <FontAwesome name="chevron-right" size={14} color={tint} />
+                  <Card style={[styles.teeRow, { borderColor: theme.border, borderRadius: theme.radiusMd }]}>
+                    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
+                      <Text style={[styles.teeName, { color: theme.text }]}>{tee.name}</Text>
+                      <Text style={[styles.teeMeta, { color: theme.textMuted }]}>{tee.holeCount} holes</Text>
+                    </View>
+                    <FontAwesome name="chevron-right" size={14} color={tint} />
+                  </Card>
                 </Pressable>
               </Link>
             ))}
@@ -137,50 +142,52 @@ export default function CourseDetailScreen() {
             ) : null}
 
             <Text style={[styles.h2, { marginTop: 20, color: theme.text }]}>New tee set</Text>
-            <TextField label="Tee name" value={newTeeName} onChangeText={setNewTeeName} placeholder="White" />
-            <View style={styles.seg}>
-              <Pressable
-                onPress={() => setHoleCount(9)}
-                style={[
-                  styles.segBtn,
-                  {
-                    borderColor: holeCount === 9 ? theme.primary : theme.border,
-                    backgroundColor: holeCount === 9 ? theme.primary : theme.surface,
-                  },
-                ]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: holeCount === 9 }}>
-                <Text
-                  style={
-                    holeCount === 9
-                      ? { color: theme.textInverse, fontWeight: '700' as const }
-                      : { color: theme.text }
-                  }>
-                  9 holes
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setHoleCount(18)}
-                style={[
-                  styles.segBtn,
-                  {
-                    borderColor: holeCount === 18 ? theme.primary : theme.border,
-                    backgroundColor: holeCount === 18 ? theme.primary : theme.surface,
-                  },
-                ]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: holeCount === 18 }}>
-                <Text
-                  style={
-                    holeCount === 18
-                      ? { color: theme.textInverse, fontWeight: '700' as const }
-                      : { color: theme.text }
-                  }>
-                  18 holes
-                </Text>
-              </Pressable>
-            </View>
-            <Button title="Add tee set" loading={addTee.isPending} onPress={() => addTee.mutate()} />
+            <Card style={styles.newTeeCard}>
+              <TextField label="Tee name" value={newTeeName} onChangeText={setNewTeeName} placeholder="White" />
+              <View style={styles.seg}>
+                <Pressable
+                  onPress={() => setHoleCount(9)}
+                  style={[
+                    styles.segBtn,
+                    {
+                      borderColor: holeCount === 9 ? theme.primary : theme.border,
+                      backgroundColor: holeCount === 9 ? theme.primary : theme.canvasElevated,
+                    },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: holeCount === 9 }}>
+                  <Text
+                    style={
+                      holeCount === 9
+                        ? { color: theme.textInverse, fontWeight: '700' as const }
+                        : { color: theme.text }
+                    }>
+                    9 holes
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setHoleCount(18)}
+                  style={[
+                    styles.segBtn,
+                    {
+                      borderColor: holeCount === 18 ? theme.primary : theme.border,
+                      backgroundColor: holeCount === 18 ? theme.primary : theme.canvasElevated,
+                    },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: holeCount === 18 }}>
+                  <Text
+                    style={
+                      holeCount === 18
+                        ? { color: theme.textInverse, fontWeight: '700' as const }
+                        : { color: theme.text }
+                    }>
+                    18 holes
+                  </Text>
+                </Pressable>
+              </View>
+              <Button title="Add tee set" loading={addTee.isPending} onPress={() => addTee.mutate()} />
+            </Card>
 
             <View style={{ marginTop: 28 }}>
               <Button title="Delete course" variant="danger" onPress={confirmDelete} />
@@ -193,17 +200,20 @@ export default function CourseDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  notes: { fontSize: 15, marginBottom: 12 },
+  notesCard: { marginBottom: 12 },
+  notes: { fontSize: 14 },
   h2: { fontSize: 17, fontWeight: '700', marginBottom: 8 },
+  teeRowPressable: { marginBottom: 10 },
   teeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 12,
   },
   teeName: { fontSize: 16, fontWeight: '600' },
   teeMeta: { fontSize: 13, marginTop: 2 },
   hint: { fontSize: 14, marginBottom: 8 },
+  newTeeCard: { marginBottom: 6 },
   seg: { flexDirection: 'row', gap: 10, marginBottom: 12 },
   segBtn: {
     flex: 1,

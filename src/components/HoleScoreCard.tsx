@@ -39,6 +39,8 @@ export type HoleScoreCardProps = {
   gir: 0 | 1 | null;
   fir: 0 | 1 | null;
   putts: string;
+  /** When true, only strokes vs par are shown (GIR/FIR/putts hidden). */
+  scoresOnly?: boolean;
   onChangeStrokes: (v: string) => void;
   onIncrementStrokes: () => void;
   onDecrementStrokes: () => void;
@@ -108,6 +110,7 @@ export function HoleScoreCard(props: HoleScoreCardProps) {
         </Text>
       </Text>
 
+      {props.scoresOnly ? null : (
       <View style={[styles.statsCol, { marginTop: t.space3, gap: t.space4 }]}>
         <View style={styles.statBlock}>
           <SegmentedBool
@@ -188,6 +191,7 @@ export function HoleScoreCard(props: HoleScoreCardProps) {
           </View>
         </View>
       </View>
+      )}
     </Card>
   );
 }

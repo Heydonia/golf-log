@@ -1,22 +1,26 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, Stack } from 'expo-router';
-import { Alert, Platform, Pressable, StyleSheet, Text as RNText } from 'react-native';
+import { useQuery } from '@tanstack/react-query';
+import { Link, Stack, useRouter } from 'expo-router';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 
 import { useColorScheme } from '@/components/useColorScheme';
-import { Text, View } from '@/components/Themed';
-import { Button } from '@/src/components/ui/Button';
+import { Text } from '@/components/Themed';
+import { Card } from '@/src/components/ui/Card';
+import { FadeIn } from '@/src/components/ui/FadeIn';
+import { KpiStat } from '@/src/components/KpiStat';
 import { ListEmpty } from '@/src/components/ui/ListEmpty';
 import { Screen } from '@/src/components/ui/Screen';
 import { SectionHeader } from '@/src/components/ui/SectionHeader';
-import { useAppTheme } from '@/src/theme';
+import { appTypography, fontFamily, useAppTheme } from '@/src/theme';
 import { formatDateLabel } from '@/src/utils/date';
 import { listRounds } from '@/src/repositories/roundsRepo';
-import { seedDemoData } from '@/src/repositories/seed';
+import { getHomeScoreAverages } from '@/src/repositories/statsRepo';
+import { hapticImpactLight } from '@/src/utils/haptics';
 
 export default function HomeScreen() {
   const t = useAppTheme();
+  const router = useRouter();
   const colorScheme = useColorScheme();
-  const qc = useQueryClient();
   const recent = useQuery({
     queryKey: ['rounds', { scope: 'recent' }],
     queryFn: async () => {
@@ -25,164 +29,176 @@ export default function HomeScreen() {
     },
   });
 
-  const onSeed = async () => {
-    try {
-      const r = await seedDemoData();
-      if (r.skipped) {
-        Alert.alert('Seed', 'Demo course already exists.');
-      } else {
-        Alert.alert('Seed', 'Demo course and rounds added.');
-      }
-      await qc.invalidateQueries();
-    } catch (e) {
-      Alert.alert('Seed failed', String(e));
-    }
-  };
+  const scoreAverages = useQuery({
+    queryKey: ['home', 'scoreAverages'],
+    queryFn: () => getHomeScoreAverages(),
+  });
 
-  const ctaTitleColor = colorScheme === 'dark' ? '#0F1612' : '#FAF8F3';
-  const ctaSubtitleColor = colorScheme === 'dark' ? '#1A1F1C' : '#FAF8F3';
+  const homeRefreshing = recent.isFetching || scoreAverages.isFetching;
+  const onHomeRefresh = () =>
+    Promise.all([recent.refetch(), scoreAverages.refetch()]).then(() => undefined);
+
+  const ctaBg = colorScheme === 'dark' ? t.accent : t.primary;
+  const ctaBorder = colorScheme === 'dark' ? t.text : t.borderStrong;
+  const ctaFg = t.textInverse;
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Golf Log' }} />
-      <Screen scroll>
-        <Text style={[styles.lead, { color: t.textSecondary }]}>
-          Log rounds on courses you define once. Stats stay private on your device.
-        </Text>
-
-        <Link href="/rounds/new" asChild>
-          <Pressable
+      <Stack.Screen
+        options={{
+          title: 'Golf Log',
+          headerRight: () => (
+            <Pressable
+              onPress={() => router.push('/bag')}
+              style={{ paddingHorizontal: t.space3 }}
+              accessibilityRole="button"
+              accessibilityLabel="My bag carry yardages">
+              <FontAwesome name="briefcase" size={22} color={t.primary} />
+            </Pressable>
+          ),
+        }}
+      />
+      <Screen scroll refreshing={homeRefreshing} onRefresh={onHomeRefresh}>
+        <FadeIn>
+          <Card
+            elevated
             style={[
-              styles.primaryCard,
               {
-                backgroundColor: t.primary,
-                borderRadius: t.radiusLg,
-                borderWidth: 2,
-                borderColor: t.borderStrong,
-                ...Platform.select({
-                  ios: {
-                    shadowColor: t.shadowColor,
-                    shadowOffset: { width: 0, height: 4 },
-                    shadowOpacity: 1,
-                    shadowRadius: 10,
-                  },
-                  android: { elevation: 6 },
-                  default: {},
-                }),
+                marginBottom: t.space3,
+                paddingVertical: t.space3,
+                paddingHorizontal: t.space3,
+                borderColor: t.border,
+                borderRadius: t.radiusMd,
               },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Log a new round">
-            <RNText style={[styles.primaryTitle, { color: ctaTitleColor }]}>Log round</RNText>
-            <RNText style={[styles.primarySub, { color: ctaSubtitleColor }]}>
-              Quick add a new round score
-            </RNText>
-          </Pressable>
-        </Link>
+            ]}>
+            <Text style={[styles.heroTitle, { color: t.text, marginBottom: t.space1 }]}>Ready to log a round?</Text>
+            <Text style={[styles.lead, { color: t.textSecondary, marginBottom: t.space3 }]}>
+              Log rounds on courses you define once. Stats stay private on your device.
+            </Text>
 
-        <View style={styles.row}>
-          <Link href="/courses" asChild>
             <Pressable
-              style={[
-                styles.tile,
-                styles.tileHalf,
+              onPress={() => {
+                hapticImpactLight();
+                router.push('/rounds/new');
+              }}
+              style={({ pressed }) => [
+                styles.primaryCard,
                 {
-                  backgroundColor: t.canvasElevated,
-                  borderRadius: t.radiusLg,
+                  opacity: pressed ? 0.88 : 1,
+                  backgroundColor: ctaBg,
+                  borderRadius: t.radiusMd,
                   borderWidth: 1,
-                  borderColor: t.divider,
+                  borderColor: ctaBorder,
+                  paddingVertical: t.space3,
+                  paddingHorizontal: t.space4,
                 },
               ]}
-              accessibilityRole="button">
-              <Text style={[styles.tileTitle, { color: t.text }]}>Courses</Text>
+              accessibilityRole="button"
+              accessibilityLabel="Log a new round">
+              <View style={styles.primaryTopRow}>
+                <RNText style={[styles.primaryTitle, { color: ctaFg }]}>Log round</RNText>
+                <FontAwesome name="plus-circle" size={22} color={ctaFg} />
+              </View>
             </Pressable>
-          </Link>
-          <Link href="/stats" asChild>
-            <Pressable
-              style={[
-                styles.tile,
-                styles.tileHalf,
-                {
-                  backgroundColor: t.canvasElevated,
-                  borderRadius: t.radiusLg,
-                  borderWidth: 1,
-                  borderColor: t.divider,
-                },
-              ]}
-              accessibilityRole="button">
-              <Text style={[styles.tileTitle, { color: t.text }]}>Stats</Text>
-            </Pressable>
-          </Link>
+          </Card>
+        </FadeIn>
+
+        <SectionHeader
+          title="Your average"
+          subtitle="18-hole rounds, all courses. This year uses your device’s calendar."
+        />
+        <View style={[styles.kpiRow, { gap: t.space3 }]}>
+          <KpiStat
+            label="Avg gross (all)"
+            value={
+              scoreAverages.isPending
+                ? '—'
+                : scoreAverages.data?.avg18All != null
+                  ? String(scoreAverages.data.avg18All)
+                  : '—'
+            }
+          />
+          <KpiStat
+            label={`Avg gross (${new Date().getFullYear()})`}
+            value={
+              scoreAverages.isPending
+                ? '—'
+                : scoreAverages.data?.avg18ThisYear != null
+                  ? String(scoreAverages.data.avg18ThisYear)
+                  : '—'
+            }
+          />
         </View>
 
         <SectionHeader title="Recent rounds" />
         {recent.isLoading ? null : (recent.data?.length ?? 0) === 0 ? (
-          <ListEmpty title="No rounds yet" subtitle="Log a round or add a course to get started." />
+          <ListEmpty
+            title="No rounds yet"
+            subtitle="Log a round or add a course to get started."
+            icon={<FontAwesome name="circle-o" size={40} color={t.textMuted} />}
+          />
         ) : (
-          (recent.data ?? []).map((item) => (
-            <Link key={item.id} href={`/rounds/${item.id}`} asChild>
-              <Pressable
-                style={[
-                  styles.roundRow,
-                  { borderColor: t.divider, backgroundColor: t.surface, borderRadius: t.radiusMd },
-                ]}
-                accessibilityRole="button">
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.roundTitle, { color: t.text }]}>{item.courseName}</Text>
-                  <Text style={[styles.roundMeta, { color: t.textMuted }]}>
-                    {formatDateLabel(item.playedAt)} · {item.teeSetName}
-                  </Text>
-                </View>
-                <Text style={[styles.roundScore, { color: t.text }]}>
-                  {item.gross}
-                  <Text style={[styles.roundPar, { color: t.textSecondary }]}> / {item.parTotal}</Text>
-                </Text>
-              </Pressable>
-            </Link>
-          ))
+          <View style={[styles.roundsGrid, { gap: t.space3 }]}>
+            {(recent.data ?? []).map((item) => (
+              <Link
+                key={item.id}
+                href={{ pathname: '/(tabs)/rounds/[roundId]', params: { roundId: item.id } }}
+                replace
+                asChild>
+                <Pressable
+                  style={({ pressed }) => [styles.roundRowPressable, { opacity: pressed ? 0.88 : 1 }]}
+                  accessibilityRole="button">
+                  <Card
+                    style={[
+                      styles.roundRow,
+                      {
+                        borderColor: t.border,
+                        borderRadius: t.radiusMd,
+                        paddingVertical: t.space3,
+                        paddingHorizontal: t.space3,
+                      },
+                    ]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.roundTitle, { color: t.text }]}>{item.courseName}</Text>
+                      <Text style={[styles.roundMeta, { color: t.textMuted, marginTop: t.space1 }]}>
+                        {formatDateLabel(item.playedAt)} · {item.teeSetName}
+                      </Text>
+                    </View>
+                    <Text style={[styles.roundScore, { color: t.text }]}>
+                      {item.gross}
+                      <Text style={[styles.roundPar, { color: t.textSecondary }]}> / {item.parTotal}</Text>
+                    </Text>
+                  </Card>
+                </Pressable>
+              </Link>
+            ))}
+          </View>
         )}
 
-        {__DEV__ ? (
-          <View style={styles.dev}>
-            <Button title="Load demo data" variant="secondary" onPress={onSeed} />
-          </View>
-        ) : null}
       </Screen>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  lead: { fontSize: 15, lineHeight: 22, marginBottom: 12 },
+  heroTitle: { ...appTypography.titleMd },
+  lead: { ...appTypography.body, lineHeight: 21 },
   primaryCard: {
-    minHeight: 58,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    marginBottom: 12,
+    minHeight: 56,
     justifyContent: 'center',
   },
-  primaryTitle: { fontSize: 22, fontWeight: '900' },
-  primarySub: { marginTop: 3, fontSize: 14, fontWeight: '700' },
-  row: { flexDirection: 'row', gap: 10, marginBottom: 16 },
-  tile: {
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tileHalf: { flex: 1 },
-  tileTitle: { fontSize: 15, fontWeight: '700' },
+  primaryTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  primaryTitle: { ...appTypography.titleLg },
+  kpiRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+  roundsGrid: {},
+  roundRowPressable: { marginBottom: 0 },
   roundRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 14,
-    marginBottom: 10,
-    borderWidth: 1,
+    marginBottom: 0,
   },
-  roundTitle: { fontSize: 16, fontWeight: '600' },
-  roundMeta: { fontSize: 13, marginTop: 2 },
-  roundScore: { fontSize: 18, fontWeight: '800' },
-  roundPar: { fontSize: 14, fontWeight: '500' },
-  dev: { marginTop: 24 },
+  roundTitle: { ...appTypography.bodyStrong },
+  roundMeta: { ...appTypography.meta },
+  roundScore: { ...appTypography.score },
+  roundPar: { ...appTypography.body, fontFamily: fontFamily.bodyMedium, fontSize: 14 },
 });

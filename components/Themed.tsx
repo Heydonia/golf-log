@@ -3,10 +3,11 @@
  * https://docs.expo.io/guides/color-schemes/
  */
 
-import { Text as DefaultText, View as DefaultView } from 'react-native';
+import { StyleSheet, Text as DefaultText, View as DefaultView, type TextStyle } from 'react-native';
 
 import Colors from '@/constants/Colors';
 import { useColorScheme } from './useColorScheme';
+import { appTypography } from '@/src/theme/typography';
 
 type ThemeProps = {
   lightColor?: string;
@@ -33,8 +34,22 @@ export function useThemeColor(
 export function Text(props: TextProps) {
   const { style, lightColor, darkColor, ...otherProps } = props;
   const color = useThemeColor({ light: lightColor, dark: darkColor }, 'text');
+  const flat = StyleSheet.flatten(style) as TextStyle | undefined;
+  const hasExplicitColor =
+    flat != null &&
+    typeof flat === 'object' &&
+    'color' in flat &&
+    flat.color !== undefined &&
+    flat.color !== null;
 
-  return <DefaultText style={[{ color }, style]} {...otherProps} />;
+  // Apply default text color only when callers did not set one (avoids dark body text
+  // overriding intentional colors on tinted surfaces, e.g. home CTA on primary).
+  return (
+    <DefaultText
+      style={[appTypography.body, style, !hasExplicitColor ? { color } : null]}
+      {...otherProps}
+    />
+  );
 }
 
 export function View(props: ViewProps) {

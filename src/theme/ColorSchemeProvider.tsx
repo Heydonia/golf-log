@@ -8,9 +8,7 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { Appearance, type ColorSchemeName } from 'react-native';
-
-const STORAGE_KEY = '@golf_log_color_scheme';
+import { Appearance } from 'react-native';
 
 export type ColorSchemePreference = 'system' | 'light' | 'dark';
 
@@ -20,42 +18,44 @@ type Ctx = {
   colorScheme: 'light' | 'dark';
 };
 
+const STORAGE_KEY = 'golf_log_color_scheme_preference';
+
 const ColorSchemeContext = createContext<Ctx | null>(null);
 
-function normalizeOs(scheme: ColorSchemeName | null | undefined): 'light' | 'dark' {
-  return scheme === 'dark' ? 'dark' : 'light';
+function parseSaved(raw: string | null): ColorSchemePreference | null {
+  if (raw === 'light' || raw === 'dark' || raw === 'system') return raw;
+  return null;
+}
+
+function resolveAppearance(): 'light' | 'dark' {
+  const c = Appearance.getColorScheme();
+  return c === 'dark' ? 'dark' : 'light';
 }
 
 export function ColorSchemeProvider(props: PropsWithChildren) {
-  const [preference, setPreferenceState] = useState<ColorSchemePreference>('system');
+  const [preference, setPreferenceState] = useState<ColorSchemePreference>('light');
   const [hydrated, setHydrated] = useState(false);
-  const [systemScheme, setSystemScheme] = useState<'light' | 'dark'>(() =>
-    normalizeOs(Appearance.getColorScheme()),
-  );
+  const [systemScheme, setSystemScheme] = useState<'light' | 'dark'>(resolveAppearance);
 
   useEffect(() => {
-    let cancelled = false;
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then((raw) => {
-        if (cancelled) return;
-        if (raw === 'light' || raw === 'dark' || raw === 'system') {
-          setPreferenceState(raw);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setHydrated(true);
-      });
-    return () => {
-      cancelled = true;
-    };
+    void AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
+      const parsed = parseSaved(raw);
+      if (parsed) setPreferenceState(parsed);
+      setHydrated(true);
+    });
   }, []);
 
   useEffect(() => {
     const sub = Appearance.addChangeListener(({ colorScheme }) => {
-      setSystemScheme(normalizeOs(colorScheme));
+      setSystemScheme(colorScheme === 'dark' ? 'dark' : 'light');
     });
     return () => sub.remove();
   }, []);
+
+  const colorScheme = useMemo<'light' | 'dark'>(() => {
+    if (preference === 'system') return systemScheme;
+    return preference;
+  }, [preference, systemScheme]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -66,19 +66,9 @@ export function ColorSchemeProvider(props: PropsWithChildren) {
     }
   }, [preference, hydrated]);
 
-  const colorScheme = useMemo<'light' | 'dark'>(() => {
-    if (preference === 'light') return 'light';
-    if (preference === 'dark') return 'dark';
-    return systemScheme;
-  }, [preference, systemScheme]);
-
   const setPreference = useCallback(async (p: ColorSchemePreference) => {
     setPreferenceState(p);
-    try {
-      await AsyncStorage.setItem(STORAGE_KEY, p);
-    } catch {
-      /* ignore */
-    }
+    await AsyncStorage.setItem(STORAGE_KEY, p);
   }, []);
 
   const value = useMemo(
@@ -89,22 +79,16 @@ export function ColorSchemeProvider(props: PropsWithChildren) {
   return <ColorSchemeContext.Provider value={value}>{props.children}</ColorSchemeContext.Provider>;
 }
 
-/** Resolved light/dark for tokens and Themed components. */
+/** Resolved light/dark for tokens, navigation, and Themed. */
 export function useResolvedColorScheme(): 'light' | 'dark' {
   const ctx = useContext(ColorSchemeContext);
-  if (!ctx) {
-    return normalizeOs(Appearance.getColorScheme());
-  }
-  return ctx.colorScheme;
+  return ctx?.colorScheme ?? 'light';
 }
 
 export function useColorSchemePreference(): Pick<Ctx, 'preference' | 'setPreference'> {
   const ctx = useContext(ColorSchemeContext);
   if (!ctx) {
-    return {
-      preference: 'system',
-      setPreference: async () => {},
-    };
+    throw new Error('useColorSchemePreference must be used within ColorSchemeProvider');
   }
   return { preference: ctx.preference, setPreference: ctx.setPreference };
 }

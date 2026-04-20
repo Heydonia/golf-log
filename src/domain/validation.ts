@@ -49,10 +49,27 @@ export function assertValidRoundHoleShot(
   parAtPlay: number,
   shot: RoundHoleShotInput,
   context: string,
+  options?: { scoresOnly?: boolean },
 ): void {
   assertValidStrokes(shot.strokes, context);
+  const scoresOnly = options?.scoresOnly === true;
+  if (scoresOnly) {
+    if (shot.gir != null) {
+      throw new Error(`${context}: GIR must not be recorded in scores-only mode`);
+    }
+    if (shot.putts != null) {
+      throw new Error(`${context}: putts must not be recorded in scores-only mode`);
+    }
+    if (shot.fir != null) {
+      throw new Error(`${context}: fairway must not be recorded in scores-only mode`);
+    }
+    return;
+  }
   if (shot.gir !== 0 && shot.gir !== 1) {
     throw new Error(`${context}: GIR must be yes or no`);
+  }
+  if (shot.putts == null) {
+    throw new Error(`${context}: putts are required when tracking shot stats`);
   }
   assertValidPutts(shot.putts, context);
   if (parAtPlay === 3) {

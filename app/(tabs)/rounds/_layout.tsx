@@ -15,6 +15,7 @@ export default function RoundsStackLayout() {
       }}>
       <Stack.Screen name="index" options={{ title: 'History' }} />
       <Stack.Screen name="[roundId]" options={{ title: 'Round' }} />
+      <Stack.Screen name="edit/[roundId]" options={{ title: 'Edit round' }} />
       <Stack.Screen name="new" options={{ title: 'Log round', presentation: 'modal' }} />
     </Stack>
   );

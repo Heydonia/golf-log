@@ -4,9 +4,11 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Themed';
 import { Button } from '@/src/components/ui/Button';
+import { Card } from '@/src/components/ui/Card';
 import { Screen } from '@/src/components/ui/Screen';
-import { useAppTheme } from '@/src/theme';
+import { appTypography, fontFamily, useAppTheme } from '@/src/theme';
 import { formatDateLabel } from '@/src/utils/date';
+import { hapticImpactLight } from '@/src/utils/haptics';
 import { getCourse } from '@/src/repositories/coursesRepo';
 import { deleteRound, getRound, getRoundHoles } from '@/src/repositories/roundsRepo';
 import { getTeeSet } from '@/src/repositories/teeSetsRepo';
@@ -35,9 +37,11 @@ export default function RoundDetailScreen() {
   const del = useMutation({
     mutationFn: () => deleteRound(roundId!),
     onSuccess: async () => {
+      hapticImpactLight();
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['rounds'] }),
         qc.invalidateQueries({ queryKey: ['stats'] }),
+        qc.invalidateQueries({ queryKey: ['home', 'scoreAverages'] }),
         qc.invalidateQueries({ queryKey: ['round', roundId] }),
       ]);
       router.replace('/rounds');
@@ -52,73 +56,95 @@ export default function RoundDetailScreen() {
     ]);
   };
 
+  const onBackPress = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace('/(tabs)/rounds');
+  };
+
   if (!roundId) return null;
 
   const payload = roundQuery.data;
 
   return (
     <>
-      <Stack.Screen options={{ title: payload?.course?.name ?? 'Round' }} />
+      <Stack.Screen
+        options={{
+          title: payload?.course?.name ?? 'Round',
+          headerLeft: () => (
+            <Pressable onPress={onBackPress} style={styles.headerBack}>
+              <Text style={[styles.headerBackText, { color: t.text }]}>Back</Text>
+            </Pressable>
+          ),
+        }}
+      />
       <Screen scroll>
         {!payload ? (
           <Text style={{ color: t.textMuted }}>{roundQuery.isLoading ? 'Loading…' : 'Round not found.'}</Text>
         ) : (
           <>
-            <Text style={[styles.meta, { color: t.textMuted }]}>
-              {formatDateLabel(payload.round.playedAt)} · {payload.tee?.name ?? 'Tee'}
-            </Text>
-            {payload.round.notes ? (
-              <Text style={[styles.notes, { color: t.textSecondary }]}>{payload.round.notes}</Text>
-            ) : null}
-
             {(() => {
               const gross = payload.holes.reduce((s, h) => s + h.strokes, 0);
               const par = payload.holes.reduce((s, h) => s + h.parAtPlay, 0);
               const vs = gross - par;
               return (
-                <Text style={[styles.total, { color: t.text }]}>
-                  Total {gross}{' '}
-                  <Text style={[styles.parText, { color: t.textSecondary }]}>
-                    (par {par}, {vs > 0 ? '+' : ''}
-                    {vs})
+                <Card style={styles.summaryCard}>
+                  <Text style={[styles.meta, { color: t.textMuted }]}>
+                    {formatDateLabel(payload.round.playedAt)} · {payload.tee?.name ?? 'Tee'}
                   </Text>
-                </Text>
+                  {payload.round.notes ? (
+                    <Text style={[styles.notes, { color: t.textSecondary }]}>{payload.round.notes}</Text>
+                  ) : null}
+                  <Text style={[styles.total, { color: t.text }]}>
+                    Total {gross}{' '}
+                    <Text style={[styles.parText, { color: t.textSecondary }]}>
+                      (par {par}, {vs > 0 ? '+' : ''}
+                      {vs})
+                    </Text>
+                  </Text>
+                </Card>
               );
             })()}
 
-            <View style={[styles.tableHead, { borderBottomColor: t.borderStrong }]}>
-              <Text style={[styles.cell, styles.hole, { color: t.textSecondary }]}>#</Text>
-              <Text style={[styles.cell, styles.par, { color: t.textSecondary }]}>Par</Text>
-              <Text style={[styles.cell, styles.str, { color: t.textSecondary }]}>Str</Text>
-              <Text style={[styles.cell, styles.xs, { color: t.textSecondary }]}>GIR</Text>
-              <Text style={[styles.cell, styles.xs, { color: t.textSecondary }]}>FIR</Text>
-              <Text style={[styles.cell, styles.xs, { color: t.textSecondary }]}>Putt</Text>
-              <Text style={[styles.cell, styles.pm, { color: t.textSecondary }]}>+/-</Text>
-            </View>
+            <Text style={[styles.sectionTitle, { color: t.text }]}>Hole breakdown</Text>
             {payload.holes.map((h) => {
               const pm = h.strokes - h.parAtPlay;
               const yn = (v: number | null) =>
-                v == null ? '—' : v === 1 ? 'Y' : 'n';
+                v == null ? '—' : v === 1 ? 'Y' : 'N';
               return (
-                <View key={h.id} style={[styles.row, { borderBottomColor: t.divider }]}>
-                  <Text style={[styles.cell, styles.hole, { color: t.text }]}>{h.holeNumber}</Text>
-                  <Text style={[styles.cell, styles.par, { color: t.text }]}>{h.parAtPlay}</Text>
-                  <Text style={[styles.cell, styles.str, { color: t.text }]}>{h.strokes}</Text>
-                  <Text style={[styles.cell, styles.xs, { color: t.text }]}>{yn(h.gir)}</Text>
-                  <Text style={[styles.cell, styles.xs, { color: t.text }]}>
-                    {h.parAtPlay === 3 ? '—' : yn(h.fir)}
-                  </Text>
-                  <Text style={[styles.cell, styles.xs, { color: t.text }]}>
-                    {h.putts == null ? '—' : String(h.putts)}
-                  </Text>
-                  <Text style={[styles.cell, styles.pm, { color: t.text }]}>
-                    {pm === 0 ? 'E' : pm > 0 ? `+${pm}` : `${pm}`}
-                  </Text>
-                </View>
+                <Card key={h.id} style={styles.holeCard}>
+                  <View style={styles.rowTop}>
+                    <Text style={[styles.holeNum, { color: t.text }]}>Hole {h.holeNumber}</Text>
+                    <Text style={[styles.holeScore, { color: t.text }]}>
+                      {h.strokes}
+                      <Text style={[styles.holeParInline, { color: t.textSecondary }]}>
+                        {' '}
+                        / Par {h.parAtPlay}
+                      </Text>
+                    </Text>
+                  </View>
+                  <View style={styles.metricsRow}>
+                    <Text style={[styles.metric, { color: t.textSecondary }]}>GIR {yn(h.gir)}</Text>
+                    <Text style={[styles.metric, { color: t.textSecondary }]}>
+                      FIR {h.parAtPlay === 3 ? '—' : yn(h.fir)}
+                    </Text>
+                    <Text style={[styles.metric, { color: t.textSecondary }]}>
+                      Putts {h.putts == null ? '—' : String(h.putts)}
+                    </Text>
+                    <Text style={[styles.metricPm, { color: t.text }]}>
+                      {pm === 0 ? 'E' : pm > 0 ? `+${pm}` : `${pm}`}
+                    </Text>
+                  </View>
+                </Card>
               );
             })}
 
-            <View style={{ marginTop: 24 }}>
+            <View style={styles.actions}>
+              <Button title="Edit round" variant="secondary" onPress={() => router.push(`/rounds/edit/${roundId}`)} />
+            </View>
+            <View style={styles.deleteWrap}>
               <Button title="Delete round" variant="danger" onPress={confirmDelete} loading={del.isPending} />
             </View>
           </>
@@ -129,16 +155,22 @@ export default function RoundDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  meta: { fontSize: 14, marginBottom: 6 },
-  notes: { fontSize: 15, marginBottom: 12 },
-  total: { fontSize: 20, fontWeight: '800', marginBottom: 14 },
-  parText: { fontSize: 16, fontWeight: '500' },
-  tableHead: { flexDirection: 'row', borderBottomWidth: 1, paddingBottom: 8 },
-  row: { flexDirection: 'row', paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  cell: { fontSize: 15 },
-  hole: { width: 28, fontWeight: '700' },
-  par: { width: 34 },
-  str: { width: 34, fontWeight: '600' },
-  xs: { width: 36, fontSize: 13, textAlign: 'center' },
-  pm: { width: 40, textAlign: 'right', fontWeight: '600' },
+  headerBack: { paddingVertical: 6, paddingRight: 8 },
+  headerBackText: { ...appTypography.bodyStrong },
+  summaryCard: { marginBottom: 12 },
+  meta: { ...appTypography.meta, marginBottom: 6 },
+  notes: { ...appTypography.body, marginBottom: 10, fontSize: 14 },
+  total: { ...appTypography.kpiValue, fontSize: 20 },
+  parText: { ...appTypography.body, fontFamily: fontFamily.bodyMedium },
+  sectionTitle: { ...appTypography.sectionTitle, fontSize: 16, marginBottom: 8 },
+  holeCard: { marginBottom: 10, paddingVertical: 12, paddingHorizontal: 12 },
+  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  holeNum: { ...appTypography.bodyStrong, fontSize: 15 },
+  holeScore: { ...appTypography.score, fontSize: 17 },
+  holeParInline: { ...appTypography.meta, fontFamily: fontFamily.bodySemiBold },
+  metricsRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+  metric: { ...appTypography.meta, fontFamily: fontFamily.bodySemiBold },
+  metricPm: { marginLeft: 'auto', ...appTypography.bodyStrong, fontSize: 14, fontFamily: fontFamily.bodyBold },
+  actions: { marginTop: 12 },
+  deleteWrap: { marginTop: 18 },
 });

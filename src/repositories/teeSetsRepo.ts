@@ -3,8 +3,6 @@ import type { TeeSet } from '@/src/domain/models';
 import { newId } from '@/src/domain/ids';
 import { assertValidHoleCount } from '@/src/domain/validation';
 import { MAX_TEE_SET_NAME_LENGTH } from '@/src/constants/limits';
-import { getOrCreateDeviceId } from '@/src/sync/deviceRepo';
-import { enqueueSyncMutation } from '@/src/sync/queueRepo';
 
 type TeeSetRow = {
   id: string;
@@ -14,8 +12,6 @@ type TeeSetRow = {
   created_at: number;
   updated_at: number;
   deleted_at: number | null;
-  origin_device_id: string | null;
-  sync_revision: number;
 };
 
 function mapTeeSet(row: TeeSetRow): TeeSet {
@@ -70,43 +66,30 @@ export async function createTeeSetWithDefaultHoles(input: {
   const teeSetId = newId();
 
   await db.withTransactionAsync(async () => {
-    const deviceId = await getOrCreateDeviceId(db);
-    const syncRevision = 1;
     await db.runAsync(
       `INSERT INTO tee_sets
-       (id, course_id, name, hole_count, created_at, updated_at, deleted_at, origin_device_id, sync_revision)
-       VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
+       (id, course_id, name, hole_count, created_at, updated_at, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, NULL)`,
       teeSetId,
       input.courseId,
       name,
       input.holeCount,
       now,
       now,
-      deviceId,
-      syncRevision,
     );
     for (let n = 1; n <= input.holeCount; n++) {
       const holeId = newId();
       await db.runAsync(
         `INSERT INTO tee_holes
-         (id, tee_set_id, hole_number, par, yards, updated_at, deleted_at, origin_device_id, sync_revision)
-         VALUES (?, ?, ?, ?, NULL, ?, NULL, ?, ?)`,
+         (id, tee_set_id, hole_number, par, yards, updated_at, deleted_at)
+         VALUES (?, ?, ?, ?, NULL, ?, NULL)`,
         holeId,
         teeSetId,
         n,
         4,
         now,
-        deviceId,
-        1,
       );
     }
-    await enqueueSyncMutation(db, {
-      entityType: 'tee_set',
-      entityId: teeSetId,
-      operation: 'upsert',
-      syncRevision,
-      enqueuedAt: now,
-    });
   });
 
   const created = await getTeeSet(teeSetId);
@@ -125,40 +108,28 @@ export async function deleteTeeSet(id: string): Promise<void> {
   }
   const now = Date.now();
   await db.withTransactionAsync(async () => {
-    const teeSet = await db.getFirstAsync<{ sync_revision: number }>(
-      `SELECT sync_revision FROM tee_sets WHERE id = ? AND deleted_at IS NULL`,
+    const teeSet = await db.getFirstAsync<{ id: string }>(
+      `SELECT id FROM tee_sets WHERE id = ? AND deleted_at IS NULL`,
       id,
     );
     if (!teeSet) {
       throw new Error('Tee set was not found');
     }
-    const deviceId = await getOrCreateDeviceId(db);
-    const syncRevision = teeSet.sync_revision + 1;
     await db.runAsync(
       `UPDATE tee_sets
-       SET deleted_at = ?, updated_at = ?, origin_device_id = ?, sync_revision = ?
+       SET deleted_at = ?, updated_at = ?
        WHERE id = ? AND deleted_at IS NULL`,
       now,
       now,
-      deviceId,
-      syncRevision,
       id,
     );
     await db.runAsync(
       `UPDATE tee_holes
-       SET deleted_at = ?, updated_at = ?, origin_device_id = ?, sync_revision = sync_revision + 1
+       SET deleted_at = ?, updated_at = ?
        WHERE tee_set_id = ? AND deleted_at IS NULL`,
       now,
       now,
-      deviceId,
       id,
     );
-    await enqueueSyncMutation(db, {
-      entityType: 'tee_set',
-      entityId: id,
-      operation: 'delete',
-      syncRevision,
-      enqueuedAt: now,
-    });
   });
 }

@@ -6,3 +6,6 @@ export const MIN_STROKES = 1;
 export const MAX_STROKES = 15;
 export const MIN_PUTTS = 0;
 export const MAX_PUTTS = 15;
+export const MAX_BAG_CLUB_LABEL_LENGTH = 40;
+export const MIN_BAG_CARRY_YARDS = 1;
+export const MAX_BAG_CARRY_YARDS = 400;

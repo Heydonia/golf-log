@@ -1,5 +1,5 @@
 import { getDatabase } from '@/src/db/client';
-import type { CourseStats, HoleAverage } from '@/src/domain/models';
+import type { CourseStats, HoleAverage, HomeScoreAverages } from '@/src/domain/models';
 
 export async function getCourseSummary(courseId: string): Promise<CourseStats> {
   const db = await getDatabase();
@@ -98,6 +98,46 @@ export async function getCourseSummary(courseId: string): Promise<CourseStats> {
   };
 }
 
+export async function getHomeScoreAverages(): Promise<HomeScoreAverages> {
+  const db = await getDatabase();
+  const y = new Date().getFullYear();
+  const yearStartMs = new Date(y, 0, 1).getTime();
+  const yearEndExclusiveMs = new Date(y + 1, 0, 1).getTime();
+
+  const row = await db.getFirstAsync<{
+    avg18_all: number | null;
+    avg18_this_year: number | null;
+  }>(
+    `WITH per_round AS (
+       SELECT r.id,
+              r.played_at AS played_at,
+              COUNT(rh.id) AS hole_count,
+              SUM(rh.strokes) AS gross
+       FROM rounds r
+       JOIN round_holes rh ON rh.round_id = r.id
+       WHERE r.deleted_at IS NULL AND rh.deleted_at IS NULL
+       GROUP BY r.id, r.played_at
+     )
+     SELECT
+       AVG(CASE WHEN hole_count = 18 THEN gross END) AS avg18_all,
+       AVG(CASE
+             WHEN hole_count = 18 AND played_at >= ? AND played_at < ? THEN gross
+           END) AS avg18_this_year
+     FROM per_round`,
+    yearStartMs,
+    yearEndExclusiveMs,
+  );
+
+  return {
+    avg18All:
+      row?.avg18_all != null ? Math.round(row.avg18_all * 10) / 10 : null,
+    avg18ThisYear:
+      row?.avg18_this_year != null
+        ? Math.round(row.avg18_this_year * 10) / 10
+        : null,
+  };
+}
+
 export async function getHoleAverages(courseId: string): Promise<HoleAverage[]> {
   const db = await getDatabase();
   const rows = await db.getAllAsync<{
@@ -105,11 +145,24 @@ export async function getHoleAverages(courseId: string): Promise<HoleAverage[]> 
     par_at_play: number;
     avg_strokes: number;
     rounds_count: number;
+    gir_pct: number | null;
+    fir_pct: number | null;
+    avg_putts: number | null;
   }>(
     `WITH hole_agg AS (
        SELECT rh.hole_number,
               AVG(rh.strokes) as avg_strokes,
-              COUNT(*) as rounds_count
+              COUNT(*) as rounds_count,
+              CASE
+                WHEN SUM(CASE WHEN rh.gir IS NOT NULL THEN 1 ELSE 0 END) = 0 THEN NULL
+                ELSE 100.0 * SUM(rh.gir) / SUM(CASE WHEN rh.gir IS NOT NULL THEN 1 ELSE 0 END)
+              END AS gir_pct,
+              CASE
+                WHEN SUM(CASE WHEN rh.par_at_play != 3 AND rh.fir IS NOT NULL THEN 1 ELSE 0 END) = 0 THEN NULL
+                ELSE 100.0 * SUM(CASE WHEN rh.par_at_play != 3 AND rh.fir IS NOT NULL THEN rh.fir ELSE 0 END)
+                     / SUM(CASE WHEN rh.par_at_play != 3 AND rh.fir IS NOT NULL THEN 1 ELSE 0 END)
+              END AS fir_pct,
+              AVG(rh.putts) AS avg_putts
        FROM round_holes rh
        JOIN rounds r ON r.id = rh.round_id
        WHERE r.course_id = ? AND r.deleted_at IS NULL AND rh.deleted_at IS NULL
@@ -135,7 +188,10 @@ export async function getHoleAverages(courseId: string): Promise<HoleAverage[]> 
      SELECT ha.hole_number,
             lp.par_at_play,
             ha.avg_strokes,
-            ha.rounds_count
+            ha.rounds_count,
+            ha.gir_pct,
+            ha.fir_pct,
+            ha.avg_putts
      FROM hole_agg ha
      JOIN latest_par lp ON lp.hole_number = ha.hole_number
      ORDER BY ha.hole_number`,
@@ -148,5 +204,8 @@ export async function getHoleAverages(courseId: string): Promise<HoleAverage[]> 
     parAtPlay: row.par_at_play,
     avgStrokes: Math.round(row.avg_strokes * 10) / 10,
     roundsCount: row.rounds_count,
+    girPct: row.gir_pct != null ? Math.round(row.gir_pct * 10) / 10 : null,
+    firPct: row.fir_pct != null ? Math.round(row.fir_pct * 10) / 10 : null,
+    avgPutts: row.avg_putts != null ? Math.round(row.avg_putts * 10) / 10 : null,
   }));
 }

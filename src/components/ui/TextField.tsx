@@ -1,7 +1,7 @@
 import { StyleSheet, TextInput, type TextInputProps } from 'react-native';
 
 import { Text, View } from '@/components/Themed';
-import { useAppTheme } from '@/src/theme';
+import { appTypography, fontFamily, useAppTheme } from '@/src/theme';
 
 type Props = TextInputProps & {
   label: string;
@@ -22,7 +22,7 @@ export function TextField(props: Props) {
           {
             borderColor: t.border,
             color: t.text,
-            backgroundColor: t.surface,
+            backgroundColor: t.canvasElevated,
             borderRadius: t.radiusMd,
           },
           style,
@@ -35,13 +35,14 @@ export function TextField(props: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginBottom: 14 },
-  label: { marginBottom: 6, fontSize: 14, fontWeight: '600' },
+  wrap: { marginBottom: 12 },
+  label: { ...appTypography.meta, marginBottom: 6 },
   input: {
+    fontFamily: fontFamily.body,
     borderWidth: 1,
     paddingHorizontal: 12,
-    paddingVertical: 12,
+    paddingVertical: 11,
     fontSize: 16,
   },
-  error: { marginTop: 6, fontSize: 13 },
+  error: { ...appTypography.meta, marginTop: 6 },
 });
